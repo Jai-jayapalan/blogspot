@@ -21,7 +21,7 @@ const Layout = () => {
     <>
       <div className='flex items-center justify-between py-2 h-[70px] px-4 sm:px-12
        border-b border-gray-200'>
-        <p onClick={() => navigate('/')} className='font-medium text-2xl'>Cospixare <br /> <span className='font-bold font-serif text-blue-600'>Technologies</span></p>
+        <p onClick={() => navigate('/')} className='font-medium text-2xl xl:hover:cursor-pointer'>Cospixare <br /> <span className='font-bold font-serif text-blue-600'>Technologies</span></p>
         {/* <img src={assets.logo} alt="" className='w-32 sm:w-40 cursor-pointer'
           onClick={() => navigate('/')} /> */}
         <button onClick={logout} className='text-sm px-8 py-2 bg-primary text-white

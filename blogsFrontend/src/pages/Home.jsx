@@ -12,7 +12,7 @@ const Home = () => {
         <Header/>
         <Bloglist/> 
         <Newsletter/> 
-         <Footer/>
+        <Footer/>
     </>
   )
 }

@@ -4,7 +4,8 @@ const CommentModel = require('../model/CommentsModel.js')
 
 const adminLogin = async (req, res) => {
     try {
-        const { email, password } = req.body
+        const { email, password, logInusr } = req.body
+        const { device, IPAdd, location, time } = logInusr
 
         if(email !== process.env.ADMIN_EMAIL || password !== process.env.ADMIN_PASS){
             return res.status(401).json({ message: 'Unauthorized: Invalid credentials' })

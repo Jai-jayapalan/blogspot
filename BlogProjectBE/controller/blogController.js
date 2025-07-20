@@ -5,6 +5,8 @@ const GeminiConfig = require('../config/GeminiConfig.js')
 
 const BlogModel = require('../model/BlogModel.js')
 const CommentModel = require('../model/CommentsModel.js')
+const SubscribeModel = require('../model/subscribeModel.js')
+const transporter = require('../config/nodemailConfig.js')
 
 const addBlog = async (req, res) => {
     try {
@@ -135,8 +137,28 @@ const togglePublish = async (req, res) => {
 
         if(!blog) return res.status(404).json({ message: 'Blog not found' })
         
+        const wasPublished = blog.isPublished;
         blog.isPublished = !blog.isPublished;
-        const updatedToggle = await blog.save()
+        await blog.save()
+
+        // send email only if blog is published
+        if(!wasPublished && blog.isPublished) {
+            const subscribers = await SubscribeModel.find({});
+            const emails = subscribers.map(sub => sub.email);
+            
+            const mailOptions = {
+                from: process.env.EMAIL_FROM,
+                subject: 'New Blog Published',
+                html: generateNewBlogEmail({})
+            }
+
+            const info = await Promise.all(
+                emails.map( async (email) => {
+                    await transporter.sendMail({ ...mailOptions, to: email })
+                })
+            )
+            console.log("Email sent successfully to all subscribers", info)
+        }
 
         return res.status(200).json({ success: true, message: 'Blog status updated' })
 
@@ -155,8 +177,57 @@ const generateContent = async (req, res) => {
     }
 }
 
+const subscribeForNewBlog = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ success: false, message: 'Email is required' });
+        }
+
+        // check if email is already subscribed
+        const existingSubEmail = await SubscribeModel.findOne({ email });
+        if (existingSubEmail) {
+            return res.status(400).json({ success: false, message: 'Email already subscribed' });
+        } else {
+            // create new subscription
+            await SubscribeModel.create({ email });
+        }
+
+        return res.status(200).json({ success: true, message: 'Subscribed successfully' });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message })
+    }
+}
+
+const unsubscribeFromBlog = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email) {
+            return res.status(400).json({ success: false, message: 'Email is required' });
+        }
+
+        // check if email exists
+        const existingSubEmail = await SubscribeModel.findOne({ email });
+        if (!existingSubEmail) {
+            return res.status(404).json({ success: false, message: 'Email not found' });
+        }
+
+        // delete subscription
+        await SubscribeModel.deleteOne({ email });
+
+        return res.status(200).json({ success: true, message: 'Unsubscribed successfully' });
+
+    } catch (error) {
+        return res.status(500).json({ success: false, message: error.message })
+    }
+}
+
 module.exports = {
     addBlog, getAllBlog, 
     getBlogbyId, deleteBlogbyId,
-    togglePublish, generateContent
+    togglePublish, generateContent,
+    subscribeForNewBlog, unsubscribeFromBlog
 }

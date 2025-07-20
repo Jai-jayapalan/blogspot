@@ -8,6 +8,7 @@ const port = process.env.PORT || 5000
 // routesImports
 const adminRouter = require('./router/adminRouter.js')
 const blogRouter = require('./router/blogRouter.js')
+const otpRouter = require('./router/otpRouter.js')
 
 // middleware
 app.use(cors())
@@ -17,7 +18,7 @@ app.use(express.urlencoded({ extended: true }))
 // routes
 app.use('/api/v1/admin', adminRouter)
 app.use('/api/v1/blog', blogRouter)
-app.get('/', (req, res) => { return res.send('Hi this is sample server') })
+app.use('/api/v1/otp', otpRouter)
 
 // listen port
 app.listen(port, () => {
