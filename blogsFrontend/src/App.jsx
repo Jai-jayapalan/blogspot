@@ -14,6 +14,7 @@ import Listblog from './pages/Listblog'
 import Comments from './pages/Admin/Comments'
 import Login from './components/Admin/Login'
 
+
 const App = () => {
 
   const { token } = useAppContext()
@@ -30,6 +31,7 @@ const App = () => {
           <Route path='listblog' element={<Listblog/>} />
           <Route path='comments' element={<Comments/>} />
         </Route>
+        <Route path='try' element={<Try/>}/>
       </Routes>
     </div>
   )
