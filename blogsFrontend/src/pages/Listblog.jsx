@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { useAppContext } from '../context/AppContext';
 import BlogTableitem from '../components/Admin/BlogTableitem';
 import toast from 'react-hot-toast';
+import { Helmet } from 'react-helmet';
 
 const Listblog = () => {
 
@@ -28,6 +29,12 @@ const Listblog = () => {
 
   return (
     <div className='flex-1 pt-5 px-5 sm:pt-12 sm:pl-16 bg-blue-50/50 h-[80vh]'>
+      {<Helmet>
+            <title>All Blog Posts | Browse Latest Articles & Insights</title>
+            <meta name="description" content="View all published blogs in one place. Discover new articles, trending topics, and insightful stories from our blogging community." />
+            <meta name="viewport" content="width=device-width, initial-scale=1" />
+            <meta charSet="utf-8" />
+      </Helmet>}
       <h1>All blogs </h1>
       <div className='relative h-4/5 mt-4 max-w-4xl overflow-x-auto shadow rounded-lg
           scrollbar-hide bg-white'>
@@ -53,4 +60,4 @@ const Listblog = () => {
   )
 }
 
-export default Listblog;
+export default Listblog

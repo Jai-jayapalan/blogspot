@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react'
 
 import { useAppContext } from '../../context/AppContext'
 import CommentTableitem from '../../components/Admin/CommentTableitem'
+import { Helmet } from 'react-helmet';
+
+
 import toast from 'react-hot-toast'
 
 const Comments = () => {
@@ -30,6 +33,15 @@ const Comments = () => {
 
   return (
     <div className='flex-1 pt-5 px-5 sm:pt-12 sm:pl-16 bg-blue-50/50 h-[80vh]'>
+
+      {<Helmet>
+        <title> View & Post Comments | Join the Conversation Today </title>
+        <meta name="description" content="Read and share your thoughts through comments. Join discussions, give feedback, and engage with our blogging community in real time.." />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta charSet="utf-8" />
+
+      </Helmet> }
+
       <div className='flex justify-between items-center max-w-3xl'>
        <h1 >Comments</h1>
        <div className='flex gap-4'>

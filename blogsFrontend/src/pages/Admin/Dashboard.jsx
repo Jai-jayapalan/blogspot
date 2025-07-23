@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react'
 import { useAppContext } from '../../context/AppContext'
 import { assets, dashboard_data } from '../../assets/assets'
 import BlogTableitem from '../../components/Admin/BlogTableitem'
+import { Helmet } from 'react-helmet';
+
 import toast from 'react-hot-toast'
 
 const Dashboard = () => {
@@ -33,10 +35,17 @@ const Dashboard = () => {
     fetchDashboard()
   }, [])
 
-  console.log(dashboardData)
-
   return (
-    <div className='flex-1 p-4 md:p-10 bg-blue-50/50 h-[80vh] h-[100vh]'>
+    <div className='flex-1 p-4 md:p-10 bg-blue-50/50 h-[80vh]'>
+
+      { <Helmet>
+          <title> User Dashboard | Manage Blogs, Comments & Profile Easily</title>
+          <meta name="description" content="Access your dashboard to manage blog posts, comments, and account settings. Track activity and control everything from one simple interface." />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta charSet="utf-8" />
+
+      </Helmet> }
+
       <div className='flex flex-wrap gap-4'>
         <div className='flex items-center gap-4 bg-white p-4 min-w-58 rounded
         shadow cursor-pointer hover:scale-105 transition-all'>

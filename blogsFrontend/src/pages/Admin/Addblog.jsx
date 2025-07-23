@@ -4,6 +4,7 @@ import Quill from 'quill';
 import { useAppContext } from '../../context/AppContext'
 import { assets, blogCategories } from '../../assets/assets'
 import toast from 'react-hot-toast';
+import { Helmet } from 'react-helmet';
 import {parse} from 'marked'
 
 const Addblog = () => {
@@ -90,7 +91,15 @@ const Addblog = () => {
 
 
   return (
-    <form onSubmit={onSubmitHandler} className='flex-1 bg-blue-50/50 h-[80vh] text-gray-600 h-full overflow-scroll'>
+    <form onSubmit={onSubmitHandler} className='flex-1 bg-blue-50/50 text-gray-600 h-full overflow-scroll'>
+      { <Helmet>
+          <title>Post a Blog | Publish Your Ideas Easily</title>
+          <meta name="description" content="Create and publish new blog posts easily. Use our rich editor to share your thoughts, ideas, or stories with your audience in just a few clicks.." />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta charSet="utf-8" />
+
+      </Helmet> }
+
       <div className='bg-white w-full max-w-3xl p-4 md:p-10 sm:m-10 shadow rounded'>
         <p>Upoload thumbnail</p>
         <label htmlFor='image'>

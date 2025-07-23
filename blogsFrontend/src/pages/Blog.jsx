@@ -8,6 +8,7 @@ import Footer from '../components/Footer'
 import Loader from '../components/Loader'
 import { useAppContext } from '../context/AppContext'
 import toast from 'react-hot-toast'
+import { Helmet } from 'react-helmet';
 
 const Blog = () => {
   const { axios } = useAppContext()
@@ -75,6 +76,12 @@ const Blog = () => {
 
   return data ? (
     <div className='relative'>
+      {<Helmet>
+        <title>Read Blog Post | Explore Insights, Tips & Stories</title>
+        <meta name="description" content="Dive into a detailed blog post packed with valuable content, insights, and ideas. Enjoy reading and join the conversation in comments." />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta charSet="utf-8" />
+      </Helmet> }
       {/* <img src={assets.gradientBackground} alt="" className='absolute-top-50 -z-1 opacity-50' /> */}
       <Navbar />
       <div className='text-center mt-20 text-gray-600'>
