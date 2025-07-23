@@ -1,5 +1,6 @@
 const fs = require('fs')
 const mongoose = require('mongoose')
+const slugify = require('slugify')
 const ImagekitConfig = require('../config/ImagekitConfig.js')
 const GeminiConfig = require('../config/GeminiConfig.js')
 
@@ -12,6 +13,9 @@ const addBlog = async (req, res) => {
     try {
         const { title, subtitle, description, category, isPublished } = JSON.parse(req.body.blog);
         const imageFile = req.file;
+
+        const categorySlug = slugify(category, { lower: true, strict: true, remove: /[*+~.()'"!:@]/g });
+        const slug = slugify(title, { lower: true, strict: true, remove: /[*+~.()'"!:@]/g });
 
         if(!title || !description || !category || !imageFile)   return res.status(400).json({ success: false, message: 'Missing reqiured fields' })
         
@@ -36,7 +40,7 @@ const addBlog = async (req, res) => {
 
         const image = optimizedImageUrl;
 
-        const newData = await BlogModel.create({ title, subtitle, description, category, image, isPublished })
+        const newData = await BlogModel.create({ title, subtitle, description, category, image, isPublished, slug, categorySlug })
         if(!newData) {
             return res.status(400).json({ success: false, message: 'Failed to save data in database' })
         }
@@ -47,6 +51,7 @@ const addBlog = async (req, res) => {
             data: newData
         })
     } catch (error) {
+        console.error("Error adding blog:", error)
         return res.status(500).json({ message: error.message })
     }
 }
@@ -70,6 +75,29 @@ const getAllBlog = async (req, res) => {
             message: 'All blogs retrieved successfully',
             data: blogs
         })
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+const getBlogBySlug = async (req, res) => {
+    try {
+        const { category, slug } = req.params;
+
+        const blog = await BlogModel.findOne({ 
+            categorySlug: category,
+            slug: slug
+        });
+
+        if (!blog) {
+            return res.status(404).json({ message: 'Blog not found' });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Blog retrieved successfully',
+            data: blog
+        });
     } catch (error) {
         return res.status(500).json({ message: error.message })
     }
@@ -136,29 +164,30 @@ const togglePublish = async (req, res) => {
         const blog = await BlogModel.findById(id)
 
         if(!blog) return res.status(404).json({ message: 'Blog not found' })
+
+        // const { title, description, categorySlug, slug } = blog
         
         const wasPublished = blog.isPublished;
         blog.isPublished = !blog.isPublished;
         await blog.save()
 
-        // send email only if blog is published
-        if(!wasPublished && blog.isPublished) {
-            const subscribers = await SubscribeModel.find({});
-            const emails = subscribers.map(sub => sub.email);
+        // // send email only if blog is published
+        // if(!wasPublished && blog.isPublished) {
+        //     const subscribers = await SubscribeModel.find({});
+        //     const emails = subscribers.map(sub => sub.email);
             
-            const mailOptions = {
-                from: process.env.EMAIL_FROM,
-                subject: 'New Blog Published',
-                html: generateNewBlogEmail({})
-            }
+        //     const mailOptions = {
+        //         from: process.env.EMAIL_FROM,
+        //         subject: 'New Blog Published',
+        //         html: generateNewBlogEmail({ blogTitle: title, blogSummary: description, categorySlug: categorySlug, slug: slug })
+        //     }
 
-            const info = await Promise.all(
-                emails.map( async (email) => {
-                    await transporter.sendMail({ ...mailOptions, to: email })
-                })
-            )
-            console.log("Email sent successfully to all subscribers", info)
-        }
+        //     await Promise.all(
+        //         emails.map( async (email) => {
+        //             await transporter.sendMail({ ...mailOptions, to: email })
+        //         })
+        //     )
+        // }
 
         return res.status(200).json({ success: true, message: 'Blog status updated' })
 
@@ -227,7 +256,8 @@ const unsubscribeFromBlog = async (req, res) => {
 
 module.exports = {
     addBlog, getAllBlog, 
-    getBlogbyId, deleteBlogbyId,
+    deleteBlogbyId,
     togglePublish, generateContent,
-    subscribeForNewBlog, unsubscribeFromBlog
+    subscribeForNewBlog, unsubscribeFromBlog,
+    getBlogbyId, getBlogBySlug
 }

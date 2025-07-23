@@ -1,16 +1,14 @@
-import { img } from 'motion/react-client';
 import React from 'react'
 
 import { useAppContext } from '../../context/AppContext';
 import { assets } from '../../assets/assets';
 import toast from 'react-hot-toast';
-import { useParams } from 'react-router-dom';
 
 const CommentTableitem = ({comment,fetchComments}) => {
 
     const {axios} = useAppContext()
 
-    const {blog ,createdAt,_id}=comment;
+    const {blog ,createdAt, _id}=comment;
     const BlogDate =new Date(createdAt);
 
     const approveComment = async () => {
@@ -52,7 +50,7 @@ const CommentTableitem = ({comment,fetchComments}) => {
   return (
     <tr className='order-y border-gray-300'>
         <td className='px-6 py-4'>
-            <b className='font-medium text-gray-600'>Blog</b>:{blog.title}
+            <b className='font-medium text-gray-600'>Blog</b>:{blog?.title}
             <br/>
             <br/>
             <b className='font-medium text-gray-600'>Name </b> :{comment.name}

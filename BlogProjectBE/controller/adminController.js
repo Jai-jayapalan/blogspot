@@ -4,8 +4,7 @@ const CommentModel = require('../model/CommentsModel.js')
 
 const adminLogin = async (req, res) => {
     try {
-        const { email, password, logInusr } = req.body
-        const { device, IPAdd, location, time } = logInusr
+        const { email, password } = req.body
 
         if(email !== process.env.ADMIN_EMAIL || password !== process.env.ADMIN_PASS){
             return res.status(401).json({ message: 'Unauthorized: Invalid credentials' })
@@ -50,7 +49,7 @@ const getDashboard = async (req, res) => {
     try {
         const recentBlogs = await BlogModel.find({}).sort({ createdAt: -1 }).limit(5)
         const blogs = await BlogModel.countDocuments()
-        const comments = await CommentModel.countDocuments()
+        const comments = await CommentModel.countDocuments({ isApproved: true })
         const drafts = await BlogModel.countDocuments({ isPublished: false })
 
         const dashboardData = {
@@ -71,9 +70,12 @@ const deleteCommentsById = async (req, res) => {
 
         const delData = await CommentModel.findByIdAndDelete(id)
 
-        if(!delData) return res.status(404).json({ success: false, message: 'No comment found' })
+        if(!delData) return res.status(404).json({ success: false, message: 'No blog found' })
         
-        return res.status(200).json({ success: true, message: 'Comment deleted successfully' })
+        // delete the comments associated with the blog
+        await CommentModel.deleteMany({ blog: id })
+        
+        return res.status(200).json({ success: true, message: 'Blog deleted successfully' })
 
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message })

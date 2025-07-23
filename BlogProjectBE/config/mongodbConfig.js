@@ -5,7 +5,6 @@ const DB_URL = process.env.MONGODB_URI
 const NODE_ENV = process.env.NODE_ENV
 
 if(!DB_URL) {
-    console.log(DB_URL)
     throw new Error("Please define the MONGODB_URL environment variable inside .env.<development/production>.local");
 }
 

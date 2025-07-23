@@ -90,7 +90,7 @@ const Addblog = () => {
 
 
   return (
-    <form onSubmit={onSubmitHandler} className='flex-1 bg-blue-50/50 text-gray-600 h-full overflow-scroll'>
+    <form onSubmit={onSubmitHandler} className='flex-1 bg-blue-50/50 h-[80vh] text-gray-600 h-full overflow-scroll'>
       <div className='bg-white w-full max-w-3xl p-4 md:p-10 sm:m-10 shadow rounded'>
         <p>Upoload thumbnail</p>
         <label htmlFor='image'>

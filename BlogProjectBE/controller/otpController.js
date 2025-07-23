@@ -11,7 +11,7 @@ let otpCache2 = {
 const sendOtp = async (req, res) => {
     try {
         const { email, logInusr } = req.body
-        const { IPAdd, browser, device, location, os, time } = logInusr
+        const { IPAdd, browser, device, location, os } = logInusr
 
         if(email !== process.env.ADMIN_EMAIL)  return res.status(401).json({ message: 'Admin email is wrong' })
 
@@ -24,7 +24,7 @@ const sendOtp = async (req, res) => {
             to: email,
             subject: 'OTP Verification',
             html: generateOTPEmailTemplate({ otp:generateOTP, email,
-                datetime: time, ipAddress: IPAdd, location:location, userAgent: device, browser: browser, os: os })
+                ipAddress: IPAdd, location:location, userAgent: device, browser: browser, os: os })
         }
 
         const info = await transporter.sendMail(mailOptions)
@@ -51,7 +51,7 @@ const verifyOtp = async (req, res) => {
         if (generatedOTP === otp) {
             return res.status(200).json({ success: true, message: 'OTP verified successfully!' });
         } else {
-            return res.status(400).json({ message: 'Invalid OTP. Please try again.' });
+            return res.status(400).json({ success: false, message: 'Invalid OTP. Please try again.' });
         }
     } catch (error) {
         return res.status(500).json({ success: false, message: error?.message || error })

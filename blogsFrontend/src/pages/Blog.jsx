@@ -3,59 +3,75 @@ import { useParams } from 'react-router-dom'
 import Moment from 'moment'
 
 import Navbar from '../components/Navbar'
-import { assets, blog_data, comments_data } from '../assets/assets'
+import { assets } from '../assets/assets'
 import Footer from '../components/Footer'
 import Loader from '../components/Loader'
 import { useAppContext } from '../context/AppContext'
 import toast from 'react-hot-toast'
 
 const Blog = () => {
-
-  const { id } = useParams()
   const { axios } = useAppContext()
+  const { category, slug } = useParams();
 
   const [data, setData] = useState(null)
   const [comments, setComments] = useState([])
+
+  const [blogId, setBlogId] = useState('');
 
   const [name, setName] = useState('')
   const [content, setContent] = useState('')
 
   const fetchBlogData = async () => {
     try {
-      const { data } = await axios.get(`/api/v1/blog/singleBlog/${id}`)
-      data.success ? setData(data.data) : toast.error(data.message)
+      const { data } = await axios.get(`/api/v1/blog/blogBySlug/${category}/${slug}`)
+      if(data.success) {
+        setData(data.data)
+        setBlogId(data?.data?._id)
+      }  else {
+        toast.error(data.message)
+      }
     } catch (error) {
-      toast.error(data.message)
+      toast.error(error.message)
     }
   }
 
   const fetchComments = async () => {
+    if (!blogId) return toast.error("Blog ID missing")
     try {
-      const { data } = await axios.get(`/api/v1/blog/getComments/${id}`)
+      const { data } = await axios.get(`/api/v1/blog/getComments/${blogId}`)
       data.success ? setComments(data.data) : toast.error(data.message)
     } catch (error) {
-      toast.error(data.message)
+      toast.error(error.message)
     }
   }
 
   const addComment = async (e) => {
     e.preventDefault();
+    if (!blogId) return toast.error("Blog ID missing")
     try {
-      const { data } = await axios.post(`/api/v1/blog/addComment`, { blog: id, name, content })
-      if(data.success) {
-        toast.success(data.message)
-        setName('')
-        setContent('')
-      } else { toast.error(data.message) }
+      const { data } = await axios.post(`/api/v1/blog/addComment`, { blog: blogId, name, content })
+      data.success ? toast.success(data.message) : toast.error(data.message);
+      if (data.success) {
+        setName('');
+        setContent('');
+        fetchComments();
+      }
     } catch (error) {
-      toast.error(data.message)
+      toast.error(error.message || error?.response?.data?.message || "Failed to add comment")
     }
   }
 
   useEffect(() => {
-    fetchBlogData()
-    fetchComments()
-  }, [])
+    fetchBlogData();
+  }, [category, slug]);
+
+  useEffect(() => {
+    if (blogId) {
+      fetchComments();
+    }
+  }, [blogId]);
+
+  if(!data) return <div>Loading...</div>
 
   return data ? (
     <div className='relative'>
@@ -65,7 +81,7 @@ const Blog = () => {
         <p className='text-primary py-4 font-medium'>published on {Moment(data.createdAt).format('MMMM Do YYYY ')}</p>
         <h1 className='text-2xl sm:text-5xl font-semibold max-w-2xl mx-auto text-gray-800'>{data.title}</h1>
         <h2 className='my-5 max-w-lg truncate mx-auto'>{data.subTitle}</h2>
-        <p className='inline-block py-1 px-4 rounded-full mb-6 border text-sm border-primary/35 bg-primary/5 font-medium text-primary'>michael Brown</p>
+        <p className='inline-block py-1 px-4 rounded-full mb-6 border text-sm border-primary/35 bg-primary/5 font-medium text-primary'>Admin</p>
 
       </div>
       <div className='mx-5 max-w-5xl md:mx-auto my-10 mt-6'>
@@ -78,7 +94,7 @@ const Blog = () => {
           <div className='flex flex-col gap-4'>
             {comments.map((item, index) => (
               <div key={index} className='relative bg-primary/2 border border-primary/5 max-w-xl p-4 rounded text-gray-600'>
-                <div>
+                <div className='flex items-center gap-2 mb-2'>
                   <img src={assets.user_icon} alt="" className='w-6' />
                   <p className='font-medium'>{item.name} </p>
                 </div>
@@ -103,11 +119,11 @@ const Blog = () => {
         </div>
         {/* share the article to other social media  */}
         <div className='my-24 max-w-3xl mx-auto'>
-          <p className='font-semiblod my-4'>share this article on social media </p>
+          <p className='font-semibold my-4'>share this article on social media </p>
           <div className='flex'>
-            <img src={assets.facebook_icon} width={50} alt="" />
-            <img src={assets.twitter_icon} width={50} alt="" />
-            <img src={assets.googleplus_icon} width={50} alt="" />
+            <img className='hover:cursor-pointer' src={assets.facebook_icon} width={50} alt="" />
+            <img className='hover:cursor-pointer' src={assets.twitter_icon} width={50} alt="" />
+            <img className='hover:cursor-pointer' src={assets.googleplus_icon} width={50} alt="" />
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const slugify = require('slugify')
 
 const BlogSchema = mongoose.Schema({
     title: {
@@ -16,15 +17,24 @@ const BlogSchema = mongoose.Schema({
         type: String,
         required: true
     },
-    image: {
+    categorySlug: {
         type: String,
         required: true
     },
+    slug: {
+        type: String,
+        required: true,
+        unique: true
+    },
+    image: {
+        type: String,
+    },
     isPublished: {
-        type: Boolean,
-        required: true
+        type: Boolean
     }
 }, { timestamps: true })
+
+BlogSchema.index({ categorySlug: 1, slug: 1 }, { unique: true })
 
 const BlogModel = mongoose.model('blogmodel',BlogSchema)
 

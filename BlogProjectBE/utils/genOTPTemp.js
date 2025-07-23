@@ -66,7 +66,7 @@ const generateOTPEmailTemplate = ({ email, otp, datetime,
   `;
 }
 
-const generateNewBlogEmail = ({ blogTitle, blogSummary, blogUrl, siteName, unsubscribeLink }) => {
+const generateNewBlogEmail = ({ blogTitle, blogSummary, categorySlug, slug }) => {
   return `
   <!DOCTYPE html>
   <html lang="en" style="margin: 0; padding: 0;">
@@ -132,11 +132,10 @@ const generateNewBlogEmail = ({ blogTitle, blogSummary, blogUrl, siteName, unsub
       <div class="content">
         <h2>${blogTitle}</h2>
         <p>${blogSummary}</p>
-        <a href="${blogUrl}" class="cta-button">Read Full Blog</a>
+        <a href="https://www.cospixaretechnologies.in/blog/${categorySlug}/${slug}" class="cta-button">Read Full Blog</a>
       </div>
       <div class="footer">
-        You are receiving this email because you subscribed to ${siteName}.<br>
-        If you wish to unsubscribe, please <a href="${unsubscribeLink}" style="color: #004aad;">click here</a>.
+        You are receiving this email because you subscribed to ${'Cospixare-Technologies Blog'}.<br>
       </div>
     </div>
   </body>

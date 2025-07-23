@@ -62,7 +62,7 @@ const BlogTableitem = ({ blog, fetchBlogs, index }) => {
           {blog.isPublished ? 'Published' : 'Unpublished'}</p>
       </td>
       <td className='px-2 py-4 flex text-xs gap-3'>
-        <button onClick={togglePublish} className='border px-2 py-0.5 mt-1 rounded curser-pointer'>
+        <button onClick={togglePublish} className='border px-2 py-0.5 mt-1 rounded cursor-pointer'>
           {blog.isPublished ? 'unpublished' : 'Published'}</button>
         <img src={assets.cross_icon} className='w-8 hover:scale-110 transition-all
           cursor-pointer' alt="delete-blog" onClick={deleteBlog} />

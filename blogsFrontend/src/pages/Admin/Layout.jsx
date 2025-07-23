@@ -1,8 +1,6 @@
-import React from 'react'
 import { Outlet } from 'react-router-dom'
 
 import { useAppContext } from '../../context/AppContext'
-import { assets } from '../../assets/assets'
 import Sidebar from '../../components/Admin/Sidebar'
 
 
