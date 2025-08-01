@@ -1,6 +1,5 @@
 import React from 'react'
-import { assets, footer_data } from '../assets/assets'
-import { footer, line, section } from 'motion/react-client'
+import { footer_data } from '../assets/assets'
 
 const Footer = () => {
   return (
@@ -22,21 +21,13 @@ const Footer = () => {
               </li>
             ))}            
           </ul>
-
-
         </div>
       ))}
-
-      
     </div>
-
-
-
-
-      </div>
+    </div>
       <p className='py-4 text-center text-sm md:text=base text-gray-500/80'>
        © 2025 Cospixare Technologies. All Rights Reserved.</p> 
-           </div>
+    </div>
   )
 }
 

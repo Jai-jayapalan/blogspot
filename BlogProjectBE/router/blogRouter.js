@@ -1,22 +1,26 @@
 const express = require('express')
 const upload = require('../middleware/multerMiddleware.js')
-const authMiddleware = require('../middleware/authMiddleware.js')
+const { AdminAuth } = require('../middleware/authMiddleware.js')
 
 const BlogRoutes = express.Router()
 const { getAllBlog, addBlog, deleteBlogbyId, 
-    generateContent, subscribeForNewBlog, unsubscribeFromBlog, 
-    togglePublish, getBlogbyId, getBlogBySlug} = require('../controller/blogController.js')
+    generateContent, subscribeForNewBlog, getUserDrafts, saveDraftBlog,
+    togglePublish, getBlogbyId, getBlogBySlug, MoveToTrash, getRetriveFromTrash,
+    getAuthorName
+} = require('../controller/blogController.js')
+
 const { addComment, getBlogComments } = require('../controller/commentController.js')
 
 // blog routes
-BlogRoutes.post('/addBlog', upload.single('image'), authMiddleware, addBlog)
-BlogRoutes.get('/getBlog/:blogId', authMiddleware, getBlogbyId)
-BlogRoutes.delete('/del/:delBlog', authMiddleware, deleteBlogbyId)
-BlogRoutes.put('/toggle-publish/:id', authMiddleware, togglePublish)
-BlogRoutes.post('/generateContent', authMiddleware, generateContent )
+BlogRoutes.post('/addBlog', upload.single('image'), AdminAuth, addBlog)
+BlogRoutes.get('/getBlog/:blogId', AdminAuth, getBlogbyId)
+BlogRoutes.delete('/del/:delBlog', AdminAuth, deleteBlogbyId)
+BlogRoutes.put('/toggle-publish/:id', AdminAuth, togglePublish)
+BlogRoutes.get('/generateContent', AdminAuth, generateContent)
 
 BlogRoutes.get('/allBlogs', getAllBlog)
 BlogRoutes.get('/blogBySlug/:category/:slug', getBlogBySlug)
+BlogRoutes.get('/getAuthorName/:blogId', getAuthorName)
 
 // comments routes
 BlogRoutes.get('/getComments/:blogId', getBlogComments)
@@ -24,6 +28,13 @@ BlogRoutes.post('/addComment', addComment)
 
 // subscribe routes
 BlogRoutes.post('/subscribe', subscribeForNewBlog)
-BlogRoutes.post('/unsubscribe', unsubscribeFromBlog)
 
-module.exports = BlogRoutes
+// Drafts
+BlogRoutes.post('/createDraft', AdminAuth, saveDraftBlog)
+BlogRoutes.get('/getDraft', AdminAuth, getUserDrafts)
+
+// Trash
+BlogRoutes.put('/moveToTrash/:id', AdminAuth, MoveToTrash)
+BlogRoutes.get('/getFromTrash', AdminAuth, getRetriveFromTrash)
+
+module.exports = BlogRoutes;

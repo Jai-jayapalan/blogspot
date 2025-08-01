@@ -1,42 +1,43 @@
-import React, { useEffect, useRef, useState } from 'react'
-import Quill from 'quill';
-
-import { useAppContext } from '../../context/AppContext'
-import { assets, blogCategories } from '../../assets/assets'
-import toast from 'react-hot-toast';
+import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
-import {parse} from 'marked'
+import toast from 'react-hot-toast';
+
+import { useAppContext } from '../../context/AppContext';
+import { assets, blogCategories } from '../../assets/assets';
+import '../../theme.css'
+import QuillEditor from '@/components/Admin/MyEditor';
+
 
 const Addblog = () => {
-
-  const {axios} = useAppContext()
+  
+  const { axios } = useAppContext();
   const [isAdding, setIsAdding] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
-  const editorRef =useRef(null)
-  const quillRef =useRef(null)
+  const [searchParams] = useSearchParams();
+  const blogId = searchParams.get('id');
 
-  const [image,setImage]=useState(false);
-  const [title,setTitle]=useState('');
-  const [subtitle,setSubtitle]=useState('');
-  const [category,setCategory]=useState('Startup');
-  const [isPublished,setIsPublished]=useState(false);
+  const quillRef = useRef(null);
+
+  const [image, setImage] = useState(false);
+  const [dsraft, setDsraft] = useState(false);
+  const [title, setTitle] = useState('');
+  const [subtitle, setSubtitle] = useState('');
+  const [category, setCategory] = useState('Startup');
+  const [theme, setTheme] = useState('theme-light');
+  const [isPublished, setIsPublished] = useState(false);
   const [isScheduled, setIsScheduled] = useState(false);
   const [scheduledTime, setScheduledTime] = useState('');
-
+  const [isPastTime, setIsPastTime] = useState(false);
   const [faqs, setFaqs] = useState([{ question: '', answer: '' }]);
+  const [description, setDescription] = useState('');
 
   const addFAQ = () => {
-    if (faqs.length < 8) {
-      setFaqs([...faqs, { question: '', answer: '' }]);
-    }
+    if (faqs.length < 8) setFaqs([...faqs, { question: '', answer: '' }]);
   };
 
   const removeFAQ = (index) => {
-    if (faqs.length <= 5) {
-      toast.error('Minimum 5 FAQs required');
-      return;
-    }
+    if (faqs.length <= 5) return toast.error('Minimum 5 FAQs required');
     const updated = [...faqs];
     updated.splice(index, 1);
     setFaqs(updated);
@@ -48,288 +49,356 @@ const Addblog = () => {
     setFaqs(updated);
   };
 
-
-  const generatecontent = async () => {
-    if(!title) return toast.error('Please enter the title')
-
+  const fetchBlogData = async () => {
     try {
-      setIsLoading(true)
-      const { data } = await axios.post('/api/v1/blog/generateContent', { prompt: title }, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      })
-      if(data.success) {
-        quillRef.current.root.innerHTML = parse(data.data)
-      } else { toast.error(data.message) }
-    } catch (error) {
-      toast.error(error.message)
-    } finally {
-      setIsLoading(false)
+      const { data } = await axios.get(`/api/v1/blog/getBlog/${blogId}`);
+      if (data.success) {
+        const { title, subTitle, description, category, faqs, isPublished, isScheduled, scheduledTime, image } = data.data;
+        setTitle(title)
+        setSubtitle(subTitle)
+        setCategory(category)
+        setFaqs(faqs)
+        setIsPublished(isPublished)
+        setIsScheduled(isScheduled)
+        setDescription(description)
+        setScheduledTime(scheduledTime)
+        setImage(image)
+      }
+    } catch (err) {
+      toast.error(err?.message);
     }
-  }
+  };
+
+  const handleScheduledChange = (e) => {
+    const value = e.target.value;
+    setScheduledTime(value);
+    setIsPastTime(new Date(value) <= new Date());
+  };
 
   const onSubmitHandler = async (e) => {
     e.preventDefault();
-    setIsAdding(true)
-
-    if (faqs.length < 5) toast.error('Minimum 5 FAQs required');
-    if (isScheduled && !scheduledTime) toast.error('Please select a scheduled time');
+    setIsAdding(true);
+    if (faqs.length < 5) return toast.error('Minimum 5 FAQs required'), setIsAdding(false);
+    if (isScheduled && !scheduledTime) return toast.error('Please select a scheduled time'), setIsAdding(false);
+    if (isScheduled && new Date(scheduledTime) <= new Date()) {
+      toast.error('Scheduled time cannot be in the past');
+      setIsPastTime(true);
+      setIsAdding(false);
+      return;
+    }
     try {
       const blog = {
-        title, subtitle, 
+        title,
+        subtitle,
         description: quillRef.current.root.innerHTML,
-        category, isPublished,
+        category,
+        theme,
+        isPublished,
         isScheduled,
         scheduledTime: isScheduled ? scheduledTime : null,
         faqs,
-      }
-
+      };
       const formData = new FormData();
-      formData.append('blog', JSON.stringify(blog))
-      formData.append('image', image)
-
-      const token = localStorage.getItem('token')
-      
+      formData.append('blog', JSON.stringify(blog));
+      formData.append('image', image);
+      const token = localStorage.getItem('token');
       const { data } = await axios.post('/api/v1/blog/addBlog', formData, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'multipart/form-data'
         }
-      })
-      if(data.success) {
-        toast.success(data.message)
-        setImage(false)
-        setTitle('')
-        setSubtitle('')
-        quillRef.current.root.innerHTML = ''
-        setCategory('All')
-        setIsPublished(false)
+      });
+      if (data.success) {
+        toast.success(data.message);
+        setImage(false);
+        setTitle('');
+        setSubtitle('');
+        quillRef.current.root.innerHTML = '';
+        setCategory('Startup');
+        setTheme('theme-light');
+        setIsPublished(false);
         setIsScheduled(false);
         setScheduledTime('');
         setFaqs([{ question: '', answer: '' }]);
-      } else {
-        toast.error(data.message)
-      }
+      } else toast.error(data.message);
     } catch (error) {
-      toast.error(error.message)
+      toast.error(error.message);
     } finally {
-      setIsAdding(false)
+      setIsAdding(false);
     }
-  }
+  };
 
-  useEffect(()=>{
-      if(!quillRef.current && editorRef.current){
-        quillRef.current = new Quill(editorRef.current, {theme:'snow'})
-      }
-  },[])
+  const onSubmitDraft = async (e) => {
+    e.preventDefault();
+    setIsAdding(true);
+    if (isScheduled && new Date(scheduledTime) <= new Date()) {
+      toast.error('Scheduled time cannot be in the past');
+      setIsPastTime(true);
+      setIsAdding(false);
+      return;
+    }
+    try {
+      const blog = {
+        title,
+        subtitle,
+        description: quillRef.current.root.innerHTML,
+        category,
+        theme,
+        isPublished,
+        isScheduled,
+        scheduledTime: isScheduled ? scheduledTime : null,
+        faqs,
+      };
+      const formData = new FormData();
+      formData.append('blog', JSON.stringify(blog));
+      if (image) formData.append('image', image);
 
+      const { data } = await axios.post('/api/v1/blog/createDraft', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (data.success) {
+        toast.success(data.message);
+        setImage(false);
+        setTitle('');
+        setSubtitle('');
+        quillRef.current.root.innerHTML = '';
+        setCategory('Startup');
+        setTheme('theme-light');
+        setIsPublished(false);
+        setIsScheduled(false);
+        setScheduledTime('');
+        setFaqs([{ question: '', answer: '' }]);
+      } else toast.error(data.message);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  useEffect(() => {
+    if(blogId) {
+      fetchBlogData()
+      setDsraft(true)
+    }
+  }, [blogId]);
 
   return (
-    <form onSubmit={onSubmitHandler} className='flex-1 bg-blue-50/50 text-gray-600 h-full overflow-scroll'>
-      { <Helmet>
+    <form className="flex-1 h-full overflow-scroll">
+      <Helmet>
           <title>Post a Blog | Publish Your Ideas Easily</title>
-          <meta name="description" content="Create and publish new blog posts easily. Use our rich editor to share your thoughts, ideas, or stories with your audience in just a few clicks.." />
+          <meta name="description" content="Create and publish new blog posts easily." />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta charSet="utf-8" />
+      </Helmet>
 
-      </Helmet> }
+      <div className={`w-full max-w-7xl p-4 md:p-10 sm:m-10 shadow rounded flex flex-col lg:flex-row gap-6 justify-between ${theme}`}>
+          {/* Left Side: Form inputs - 2/5 */}
+          <div className="w-full lg:w-2/5 flex flex-col gap-4 border-2 border-gray-300 px-4 py-2">
+            <p>Upload thumbnail with suitable File Name</p>
+            <label htmlFor="image">
+              <img
+                src={!image ? assets.upload_area : image}
+                alt={image ? image.name : 'Upload thumbnail'}
+                className="mt-2 h-16 rounded cursor-pointer"
+              />
+              <input onChange={(e) => setImage(e.target.files[0])} type="file" id="image" hidden required />
+            </label>
 
-      <div className="bg-white w-full max-w-3xl p-4 md:p-10 sm:m-10 shadow rounded">
-
-        {/* Thumbnail Upload */}
-        <p>Upload thumbnail with suitable File Name</p>
-        <label htmlFor="image">
-          <img
-            src={!image ? assets.upload_area : URL.createObjectURL(image)}
-            alt={image ? image.name : 'Upload thumbnail'}
-            className="mt-2 h-16 rounded cursor-pointer"
-          />
-          <input
-            onChange={(e) => setImage(e.target.files[0])}
-            type="file"
-            id="image"
-            hidden
-            required
-          />
-        </label>
-
-        {/* Title & Subtitle */}
-        <p className="mt-4">Blog title</p>
-        <input
-          type="text"
-          placeholder="Type here"
-          required
-          className="w-full max-w-lg mt-2 p-2 border border-gray-300 outline-none rounded"
-          onChange={(e) => setTitle(e.target.value)}
-          value={title}
-        />
-
-        <p className="mt-4">Sub title</p>
-        <input
-          type="text"
-          placeholder="Type here"
-          required
-          className="w-full max-w-lg mt-2 p-2 border border-gray-300 outline-none rounded"
-          onChange={(e) => setSubtitle(e.target.value)}
-          value={subtitle}
-        />
-
-        {/* Description */}
-        <p className="mt-4">Blog description</p>
-        <div className="max-w-lg h-74 pb-16 sm:pb-10 pt-2 relative">
-          <div ref={editorRef}></div>
-          {isLoading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/10">
-              <div className="w-8 h-8 rounded-full border-2 border-t-white animate-spin"></div>
-            </div>
-          )}
-          <button
-            disabled={isLoading}
-            type="button"
-            onClick={generatecontent}
-            className="absolute bottom-1 right-2 ml-2 text-xs text-white bg-black/70 px-4 py-1.5 rounded hover:underline cursor-pointer"
-          >
-            Generate with AI
-          </button>
-        </div>
-
-        {/* Category */}
-        <p className="mt-4">Blog category</p>
-        <select
-          onChange={(e) => setCategory(e.target.value)}
-          name="category"
-          className="mt-2 px-3 py-2 border text-gray-500 border-gray-300 outline-none rounded"
-        >
-          <option value="">Select category</option>
-          {blogCategories.map((item, index) => (
-            <option key={index} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-
-        {/* FAQs Section */}
-        <div>
-          <p className="mt-4">Blog FAQs</p>
-
-          {faqs.length < 5 && (
-            <p className="text-red-600 text-sm mb-2">⚠ Minimum 5 FAQs required</p>
-          )}
-          {faqs.length > 8 && (
-            <p className="text-red-600 text-sm mb-2">⚠ Maximum 8 FAQs allowed</p>
-          )}
-
-          {faqs.map((faq, index) => (
-            <div
-              key={index}
-              className="mb-4 p-4 border border-gray-200 rounded bg-gray-50 relative group hover:shadow-sm transition-all duration-300"
-            >
-              {index >= 5 && (
-                <button
-                  type="button"
-                  onClick={() => removeFAQ(index)}
-                  className="absolute -top-2 -right-2 bg-gradient-to-tr from-red-500 via-pink-500 to-yellow-400 text-white w-6 h-6 rounded-full flex items-center justify-center hover:scale-110 hover:rotate-12 transition duration-300"
-                  title="Remove FAQ"
-                >
-                  ×
-                </button>
-              )}
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Question {index + 1}
-              </label>
+            <div>
+              <p className="mt-4">Blog title</p>
               <input
                 type="text"
-                value={faq.question}
-                onChange={(e) => handleFaqChange(index, 'question', e.target.value)}
-                placeholder="Enter question"
-                className="w-full p-2 border border-gray-300 rounded mb-3 outline-none"
                 required
-              />
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Answer
-              </label>
-              <textarea
-                rows="3"
-                value={faq.answer}
-                onChange={(e) => handleFaqChange(index, 'answer', e.target.value)}
-                placeholder="Enter answer"
-                className="w-full p-2 border border-gray-300 rounded outline-none"
-                required
+                className="w-full mt-2 p-2 border border-gray-300 outline-none rounded"
+                onChange={(e) => setTitle(e.target.value)}
+                value={title}
               />
             </div>
-          ))}
 
-          <button
-            type="button"
-            onClick={addFAQ}
-            disabled={faqs.length >= 8}
-            className={`mt-2 px-4 py-2 text-sm ${
-              faqs.length >= 8
-                ? 'bg-gray-400 cursor-not-allowed'
-                : 'bg-blue-600 hover:bg-blue-700'
-            } text-white rounded transition`}
-          >
-            + Add Another FAQ
-          </button>
-        </div>
-
-        {/* Publish & Schedule */}
-        <div className="mt-6">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={isPublished}
-              onChange={(e) => {
-                setIsPublished(e.target.checked);
-                if (e.target.checked) {
-                  setIsScheduled(false);
-                  setScheduledTime('');
-                }
-              }}
-              className="scale-125 cursor-pointer"
-            />
-            <span className="text-sm">Publish Now</span>
-          </label>
-
-          <label className="flex items-center gap-2 mt-2">
-            <input
-              type="checkbox"
-              checked={isScheduled}
-              onChange={(e) => {
-                setIsScheduled(e.target.checked);
-                if (e.target.checked) setIsPublished(false);
-              }}
-              className="scale-125 cursor-pointer"
-            />
-            <span className="text-sm">Schedule Publish</span>
-          </label>
-
-          {isScheduled && (
-            <div className="mt-2">
-              <label className="text-sm block mb-1 text-gray-700">Select Date & Time</label>
+            <div>
+              <p className="mt-4">Sub title</p>
               <input
-                type="datetime-local"
-                value={scheduledTime}
-                onChange={(e) => setScheduledTime(e.target.value)}
-                className="p-2 border border-gray-300 rounded outline-none"
+                type="text"
                 required
+                className="w-full mt-2 p-2 border border-gray-300 outline-none rounded"
+                onChange={(e) => setSubtitle(e.target.value)}
+                value={subtitle}
               />
             </div>
-          )}
-        </div>
 
-        {/* Submit Button */}
-        <button
-          disabled={isAdding || faqs.length < 5 || faqs.length > 8}
-          type="submit"
-          className="mt-8 w-40 h-10 bg-primary text-white rounded cursor-pointer text-sm disabled:opacity-50"
-        >
-          {isAdding ? 'Adding...' : 'Add Blog'}
-        </button>
+            <div>
+              <p className="mt-4">Blog category</p>
+              <select
+                onChange={(e) => setCategory(e.target.value)}
+                value={category}
+                className="mt-2 px-3 py-2 border text-gray-500 border-gray-300 outline-none rounded"
+              >
+                <option value="">Select category</option>
+                {blogCategories.map((item, index) => (
+                  <option key={index} value={item}>{item}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <p className="mt-4">Blog Theme</p>
+              <select
+                value={theme}
+                onChange={(e) => setTheme(e.target.value)}
+                className="mt-2 px-3 py-2 border text-gray-500 border-gray-300 outline-none rounded"
+              >
+                <option value="theme-light">Light</option>
+                <option value="theme-dark">Dark</option>
+                <option value="theme-sunset">Sunset</option>
+                <option value="theme-pastel">Pastel</option>
+                <option value="theme-cyberpunk">Cyberpunk</option>
+                <option value="theme-ocean">Ocean</option>
+                <option value="theme-desert">desert</option>
+                <option value="theme-midnight">midnight</option>
+                <option value="theme-aurora">aurora</option>
+                <option value="theme-lava">lava</option>
+                <option value="theme-forest">forest</option>
+                <option value="theme-cloud">cloud</option>
+                <option value="theme-autumn">autumn</option>
+                <option value="theme-sakura">sakura</option>
+                <option value="theme-steampunk">steampunk</option>
+                <option value="theme-retro">retro</option>
+                <option value="theme-ice">ice</option>
+                <option value="theme-neon">neon</option>
+                <option value="theme-mountain">mountain</option>
+              </select>
+            </div>
+
+            <div>
+              <p className="mt-4">Blog FAQs</p>
+              {faqs.length < 5 && <p className="text-red-600 text-sm mb-2">⚠ Minimum 5 FAQs required</p>}
+              {faqs.length > 8 && <p className="text-red-600 text-sm mb-2">⚠ Maximum 8 FAQs allowed</p>}
+
+              <div className={`${theme} transition-all`}>
+                {faqs.map((faq, index) => (
+                  <div
+                    key={index}
+                    className="mb-4 p-4 border border-gray-300 rounded relative group hover:shadow-sm transition-all duration-300"
+                  >
+                    {index >= 5 && (
+                      <button
+                        type="button"
+                        onClick={() => removeFAQ(index)}
+                        className="absolute -top-2 -right-2 bg-gradient-to-tr from-red-500 via-pink-500 to-yellow-400 text-white w-6 h-6 rounded-full flex items-center justify-center hover:scale-110 hover:rotate-12 transition duration-300"
+                        title="Remove FAQ"
+                      >
+                        ×
+                      </button>
+                    )}
+                    <label className="block text-sm font-medium mb-1">
+                      Question {index + 1}
+                    </label>
+                    <input
+                      type="text"
+                      value={faq.question}
+                      onChange={(e) => handleFaqChange(index, 'question', e.target.value)}
+                      placeholder="Enter question"
+                      className="w-full p-2 border rounded mb-3 outline-none bg-transparent border-gray-300"
+                      required
+                    />
+                    <label className="block text-sm font-medium mb-1">Answer</label>
+                    <textarea
+                      rows="3"
+                      value={faq.answer}
+                      onChange={(e) => handleFaqChange(index, 'answer', e.target.value)}
+                      placeholder="Enter answer"
+                      className="w-full p-2 border rounded outline-none bg-transparent border-gray-300"
+                      required
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={addFAQ}
+                disabled={faqs.length >= 8}
+                className={`mt-2 px-4 py-2 text-sm ${faqs.length >= 8 ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'} text-white rounded transition`}
+              >
+                + Add Another FAQ
+              </button>
+            </div>
+
+            <div className="mt-6 space-y-2">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isPublished}
+                  onChange={(e) => {
+                    setIsPublished(e.target.checked);
+                    setIsScheduled(false);
+                    setScheduledTime('');
+                  }}
+                  className="scale-125"
+                />
+                <span>Publish Now</span>
+              </label>
+
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isScheduled}
+                  onChange={(e) => {
+                    setIsScheduled(e.target.checked);
+                    setIsPublished(false);
+                  }}
+                  className="scale-125"
+                />
+                <span>Schedule Publish</span>
+              </label>
+
+              {isScheduled && (
+                <div>
+                  <label className="text-sm block mb-1">Select Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    value={scheduledTime}
+                    onChange={handleScheduledChange}
+                    className={`p-2 border ${isPastTime ? 'border-red-500' : 'border-gray-300'} rounded outline-none`}
+                    required
+                  />
+                  {isPastTime && <p className="text-red-500 text-sm">⚠ Please select a future date and time.</p>}
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-4 mt-6">
+              <button
+                disabled={isAdding || faqs.length < 5 || faqs.length > 8 || (isScheduled && isPastTime)}
+                type="submit"
+                onClick={onSubmitHandler}
+                className="w-40 h-10 bg-primary text-white rounded text-sm disabled:opacity-50 hover:cursor-pointer"
+              >
+                {isAdding ? 'Adding...' : 'Add Blog'}
+              </button>
+              <button
+                type="submit"
+                onClick={onSubmitDraft}
+                disabled={dsraft}
+                className="w-40 h-10 bg-black text-white rounded text-sm disabled:opacity-50 hover:cursor-pointer"
+              >
+                {isAdding ? 'Saving to Draft...' : 'Save Draft'}
+              </button>
+            </div>
+          </div>
+
+          {/* Right Side: Description Editor - 3/5 */}
+          <div className="w-full lg:w-3/5 border-2 border-gray-300 p-4 rounded">
+            <p className="text-[#000] mb-2">Blog description</p>
+            <QuillEditor
+              value={description}
+              onChange={setDescription}
+              placeholder='write your context here'
+            />
+          </div>
       </div>
     </form>
-  )
-}
-
-export default Addblog
+  );
+};
+export default Addblog;

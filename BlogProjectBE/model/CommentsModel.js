@@ -1,6 +1,6 @@
 const mongoose = require('mongoose')
 
-const CommentSchema = mongoose.Schema({
+const CommentSchema = new mongoose.Schema({
     blog: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'blogmodel',

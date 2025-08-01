@@ -1,4 +1,4 @@
-const generateOTPEmailTemplate = ({ email, otp, datetime, 
+const generateOTPEmailTemplate = ({ email, otp, currdate, currTime, 
   location, userAgent, ipAddress, browser, os }) => {
 
   return `
@@ -44,14 +44,15 @@ const generateOTPEmailTemplate = ({ email, otp, datetime,
   <body>
     <div class="container">
       <h2>Hello,</h2>
-      <p>Your One-Time Password (OTP) for accessing your account is:</p>
+      <p>OTP for admin panel is:</p>
       <div class="otp-code">${otp}</div>
       <p class="details">
         <strong>Email:</strong> ${email}<br>
         <strong>IpV6:</strong> ${ipAddress}<br>
         <strong>Location:</strong> ${location}<br>
         <strong>User Agent:</strong> ${userAgent}<br>
-        <strong>Time:</strong> ${datetime}<br>
+        <strong>Time:</strong> ${currTime}<br>
+        <strong>Date:</strong> ${currdate}<br>
         <strong>Browser:</strong> ${browser}<br>
         <strong>OS:</strong> ${os}
       </p>

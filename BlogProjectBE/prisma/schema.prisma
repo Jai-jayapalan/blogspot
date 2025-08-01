@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = "mysql://cospixar_test:PRAVEENkumar07@localhost:3306/cospixar_test_db"
+}
+
+model Blog {
+  id             Int       @id @default(autoincrement())
+  title          String
+  subTitle       String?
+  description    String
+  category       String
+  categorySlug   String
+  slug           String    @unique
+  views          Int       @default(0)
+  image          String?
+  imageAlt       String?
+  isScheduled    Boolean   @default(false)
+  scheduledTime  DateTime?
+  isPublished    Boolean?
+  isDraft        Boolean   @default(false)
+  isTrash        Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  adminId        Int
+  admin          Admin     @relation(fields: [adminId], references: [id])
+  faqs           Faq[]
+  comments       Comment[]
+}
+
+model Faq {
+  id       Int    @id @default(autoincrement())
+  question String
+  answer   String
+
+  // Relations
+  blogId   Int
+  blog     Blog   @relation(fields: [blogId], references: [id])
+}
+
+model Admin {
+  id          Int      @id @default(autoincrement())
+  userEmail   String   @unique
+  password    String
+  userName    String?
+  profilePic  String?
+  address     String?
+  phoneNumber String?
+  role        String   @default("Admin")
+  // Relations
+  blogs       Blog[]
+}
+
+model SuperAdmin {
+  id        Int     @id @default(autoincrement())
+  email     String  @unique
+  password  String
+  userName  String?
+  role      String  @default("superAdmin")
+}
+
+model Comment {
+  id         Int      @id @default(autoincrement())
+  name       String
+  content    String
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  blogId     Int
+  blog       Blog     @relation(fields: [blogId], references: [id])
+}
+
+model Subscribe {
+  id    Int    @id @default(autoincrement())
+  email String @unique
+}

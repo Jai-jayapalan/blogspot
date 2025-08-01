@@ -1,6 +1,8 @@
 const randomString = require('randomstring')
 const transporter = require('../config/nodemailConfig.js')
 const { generateOTPEmailTemplate } = require('../utils/genOTPTemp.js')
+const adminModel = require('../model/adminModel.js')
+const superAdminModel = require('../model/SAdminModel.js')
 
 let otpCache2 = {
     adminEmail: '',
@@ -10,24 +12,28 @@ let otpCache2 = {
 
 const sendOtp = async (req, res) => {
     try {
-        const { email, logInusr } = req.body
-        const { IPAdd, browser, device, location, os } = logInusr
+        const { email, logInusr, role } = req.body
+        const { IPAdd, browser, device, location, os, Date:Dates, Time:Times } = logInusr
 
-        if(email !== process.env.ADMIN_EMAIL)  return res.status(401).json({ message: 'Admin email is wrong' })
+        const user = role ==='Admin' ? await adminModel.findOne({ userEmail: email }) : await superAdminModel.findOne({ email });
+
+        if (!user) {
+            return res.status(401).json({ success: false, message: 'Unauthorized: Invalid credentials' });
+        }
 
         // otp sending
         const generateOTP = randomString.generate({ length: 6, charset: 'numeric' })
-        otpCache2 = { generatedOTP: generateOTP, expiresAt: Date.now() + 5*60*1000, adminEmail: process.env.ADMIN_EMAIL }
+        otpCache2 = { generatedOTP: generateOTP, expiresAt: Date.now() + 5*60*1000, adminEmail: role=='Admin' ? user?.userEmail : user?.email }
 
         const mailOptions = {
             from: process.env.EMAIL_FROM,
             to: email,
             subject: 'OTP Verification',
             html: generateOTPEmailTemplate({ otp:generateOTP, email,
-                ipAddress: IPAdd, location:location, userAgent: device, browser: browser, os: os })
+                ipAddress: IPAdd, location:location, userAgent: device, browser: browser, os: os, currdate: Dates, currTime:Times })
         }
 
-        const info = await transporter.sendMail(mailOptions)
+        const info = await transporter.sendMail(mailOptions);
 
         if(!info) return res.status(400).json({ success: false, message: 'error while sending OTP to email' })
         
@@ -39,10 +45,16 @@ const sendOtp = async (req, res) => {
 
 const verifyOtp = async (req, res) => {
     try {
-        const { email, otp } = req.body;
+        const { email, otp, role } = req.body;
         const { adminEmail, generatedOTP, expiresAt } = otpCache2;
 
-        if(!otp) return res.status(400).json({ success: false, message: 'Email and OTP are required' });
+        const user = role ==='Admin' ? await adminModel.findOne({ userEmail: email }) : await superAdminModel.findOne({ email: email });
+
+        if (!user) {
+            return res.status(401).json({ success: false, message: 'Unauthorized: Invalid credentials' });
+        }
+
+        if(!email || !otp) return res.status(400).json({ success: false, message: 'Email and OTP are required' });
 
         if (Date.now() > expiresAt) return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new one.' });
 

@@ -18,7 +18,7 @@ const Home = () => {
       </Helmet> }
       <Navbar/>
       <Header/>
-      <Bloglist/> 
+      <Bloglist/>
       <Newsletter/> 
       <Footer/>
     </>

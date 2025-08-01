@@ -4,7 +4,7 @@ import { useAppContext } from '../context/AppContext'
 
 const Header = () => {
 
-  const { setInput, input } = useAppContext()
+  const { setInput, input, theme } = useAppContext()
   const inputRef = useRef()
 
   const onSubmitHandler = async (e) => {
@@ -28,15 +28,15 @@ const Header = () => {
         <h1 className='text-3xl sm:text-6xl font-semibold sm: leading-16 text-gray-700'>AI Featured<span className='text-primary'> blogging</span> <br /> platform.</h1>
         <p className='my-6 sm:my-8 max-w-2x1 m-auto max-sm:text-xs text-gray-500'>This is your space to think out loud, to share what matters, and to write without filters. Whether it's one word or a thousand, your story starts right here.</p>
         <form onSubmit={onSubmitHandler} className='flex justify-between max-w-lg max-sm:scale-75 mx-auto border border-gray-300 bg-white rounded overflow-hidden'>
-          <input ref={inputRef} type="text" placeholder='Search for blogs' required className='w-full pl-4 outline-none' />
+          <input ref={inputRef} type="text" placeholder='Search for blogs' required className='w-full pl-4 outline-none dark:text-black' />
           <button type="submit" className='bg-primary text-white px-8 py-2 m-1.5 rounded hover:scale-105 transition-all cursor-pointer'>Search</button>
         </form>
       </div>
 
       <div className="text-center">
         { 
-          input && <button onClick={onClr} className='border-2 font-light text-xs py-1 px-3 rounded-sm
-          shadow-custom-sm cursor-pointer'>Clear Search</button> 
+          input && <button onClick={onClr} className={`border-2 font-light text-xs py-1 px-3 rounded-sm
+          shadow-custom-sm cursor-pointer`}>Clear Search</button> 
         }
       </div>
 

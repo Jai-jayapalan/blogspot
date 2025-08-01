@@ -1,0 +1,127 @@
+/* Light Theme */
+.theme-light {
+  background-color: #ffffff;
+  color: #222;
+}
+
+/* Dark Theme */
+.theme-dark {
+  background-color: #1e1e1e;
+  color: #f5f5f5;
+}
+
+/* Sunset Theme */
+.theme-sunset {
+  background: linear-gradient(135deg, #ff6e7f, #bfe9ff);
+  color: #2d2d2d;
+}
+
+/* Pastel Theme */
+.theme-pastel {
+  background-color: #fef6e4;
+  color: #001858;
+}
+
+/* Cyberpunk Theme */
+.theme-cyberpunk {
+  background-color: #0f0f0f;
+  color: #39ff14;
+  border: 2px dashed #ff00ff;
+}
+/* Ocean Theme */
+.theme-ocean {
+  background: linear-gradient(135deg, #0077be, #00c6ff);
+  color: #e0f7fa;
+}
+/* desert Theme */
+.theme-desert {
+  background: linear-gradient(135deg, #edc9af, #c19a6b);
+  color: #4e342e;
+}
+/* Midnight Theme */
+.theme-midnight {
+  background-color: #121212;
+  color: #bb86fc;
+}
+/*aurora Theme */
+.theme-aurora {
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  color: #a0e9ff;
+}
+/* Vintage Theme */
+
+/*lava Theme */
+.theme-lava {
+  background: linear-gradient(135deg, #ff4500, #8b0000);
+  color: #fffacd;
+}
+/*forest Theme */
+.theme-forest {
+  background-color: #1b4332;
+  color: #d8f3dc;
+}
+/* Cloud Theme */
+.theme-cloud {
+  background: linear-gradient(135deg, #e0f7fa, #ffffff);
+  color: #37474f;
+}
+/*autumn Theme */
+.theme-autumn {
+  background: linear-gradient(135deg, #ff7e5f, #feb47b);
+  color: #4e342e;
+}
+/*sakura Theme */
+.theme-sakura {
+  background-color: #ffe4e1;
+  color: #8b0000;
+}
+/* Steampunk Theme */
+.theme-steampunk {
+  background-color: #3e2723;
+  color: #f5deb3;
+  border: 1px solid #c0a16b;
+}
+/* Retro Theme */
+.theme-retro {
+  background: linear-gradient(135deg, #ff00cc, #333399);
+  color: #f8f8f2;
+  font-family: 'Courier New', monospace;
+}
+/*ice Theme */
+.theme-ice {
+  background: linear-gradient(135deg, #e0f7fa, #a7ffeb);
+  color: #004d40;
+}
+/*neon Theme */
+.theme-neon {
+  background-color: #000000;
+  color: #39ff14;
+  text-shadow: 0 0 5px #39ff14, 0 0 10px #00e5ff;
+}
+/*mountain Theme */
+.theme-mountain {
+  background: linear-gradient(135deg, #556270, #4ecdc4);
+  color: #f7fff7;
+}
+
+/* General FAQ section styles for all themes */
+.faq-container {
+  transition: background 0.3s ease, color 0.3s ease;
+}
+.faq-card {
+  background-color: var(--faq-card-bg, #ffffff);
+}
+.faq-header:hover {
+  background-color: var(--faq-hover-bg, #f0f0f0);
+}
+.faq-question {
+  color: var(--faq-text-color, #333);
+}
+.faq-answer {
+  color: var(--faq-answer-color, #555);
+}
+.faq-icon {
+  border-color: var(--faq-icon-border, #ccc);
+  background-color: var(--faq-icon-bg, #eee);
+  color: var(--faq-icon-color, #333);
+}

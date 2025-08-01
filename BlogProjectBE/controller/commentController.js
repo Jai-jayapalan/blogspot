@@ -33,7 +33,7 @@ const getBlogComments = async (req, res) => {
         
         const comments = await CommentModel.find({ blog: blogId, isApproved: true }).sort({ createdAt: -1 })
         
-        if(comments.length === 0) return res.status(200).json({ success: true, message: '0 results found' })
+        // if(comments.length === 0) return res.status(200).json({ success: true, message: '0 results found', data: [] })
         
         return res.status(200).json({
             success: true,

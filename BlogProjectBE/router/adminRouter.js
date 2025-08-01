@@ -3,16 +3,20 @@ const express = require('express')
 const { adminLogin, approveCommentsById, deleteCommentsById,
     getAllBlogsAdmin, getAllComments, getDashboard
  } = require('../controller/adminController.js')
-const authMiddleware = require('../middleware/authMiddleware.js')
+const { getAdminViewsPerYear } = require('../controller/stats_controller.js')
+
+const { AdminAuth, authorizeRoles } = require('../middleware/authMiddleware.js')
 
 const adminRoutes = express.Router()
 
 adminRoutes.post('/login', adminLogin)
 
-adminRoutes.get('/comments', authMiddleware, getAllComments)
-adminRoutes.get('/blogs', authMiddleware, getAllBlogsAdmin)
-adminRoutes.delete('/delComment/:id', authMiddleware, deleteCommentsById)
-adminRoutes.put('/approveComment/:id', authMiddleware, approveCommentsById)
-adminRoutes.get('/dashboard', authMiddleware, getDashboard)
+adminRoutes.get('/dashboard', AdminAuth, getDashboard)
+adminRoutes.get('/stats-per-year', AdminAuth, getAdminViewsPerYear)
+adminRoutes.get('/comments', authorizeRoles('Admin', 'superAdmin') ,getAllComments)
+adminRoutes.get('/blogs', AdminAuth, getAllBlogsAdmin)
 
-module.exports = adminRoutes
+adminRoutes.delete('/delComment/:id', AdminAuth, deleteCommentsById)
+adminRoutes.put('/approveComment/:id', AdminAuth, approveCommentsById)
+
+module.exports = adminRoutes;
