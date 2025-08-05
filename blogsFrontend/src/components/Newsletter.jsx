@@ -22,9 +22,7 @@ const Newsletter = () => {
     setLoading(true)
     try {
       if (!email) return toast.error('Please enter your email');
-      console.log(email)
       const { data }  = await axios.post('/api/v1/blog/subscribe', { email });
-      console.log(data);
       data.success ? toast.success(data.message) : toast.error(data.message)
     } catch (error) {
       toast.error(error)

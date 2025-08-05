@@ -81,7 +81,7 @@ const Draft = () => {
           </thead>
           <tbody>
             {drafts.map((draft) => (
-              <tr key={draft._id} className="border-t hover:bg-gray-50">
+              <tr key={draft?._id || draft?.id} className="border-t hover:bg-gray-50">
                 <td className="px-6 py-4">
                   <img
                     src={draft.image}
@@ -96,7 +96,7 @@ const Draft = () => {
                 </td>
                 <td className="px-6 py-4 space-x-2">
                   <button
-                    onClick={() => handleEdit(draft._id)}
+                    onClick={() => handleEdit(draft?._id || draft?.id)}
                     className="text-blue-600 hover:text-blue-800"
                     title="Edit Draft"
                   >
@@ -106,7 +106,7 @@ const Draft = () => {
                 <td className="px-6 py-4">
                   <button
                     onClick={() => {
-                      setSelectedDraftId(draft._id)
+                      setSelectedDraftId(draft?._id || draft?.id)
                       setShowModal(true)
                     }}
                     className="text-red-600 hover:text-red-800"

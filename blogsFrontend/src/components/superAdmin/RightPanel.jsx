@@ -8,10 +8,10 @@ import toast from 'react-hot-toast';
 import { useAppContext } from '@/context/AppContext';
 import DeleteAccount from './DeleteAccount';
 
-const RightPanel = ({ selectedAdmin, onAdminDeleted }) => {
+const RightPanel = ({ selectedAdmin, onAdminDeleted, fallFn }) => {
 
   const [AdminBlogs, setAdminBlogs] = useState();
-  const { _id:AdminId } = selectedAdmin
+  const { id:AdminId } = selectedAdmin
   const { axios } = useAppContext()
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -67,9 +67,11 @@ const RightPanel = ({ selectedAdmin, onAdminDeleted }) => {
               {isDeleteOpen && (
                 <DeleteAccount
                   onClose={() => setIsDeleteOpen(false)}
+                  adminId={selectedAdmin?.id || selectedAdmin?._id}
+                  fetchAdminList={fallFn}
                   onDeleteSuccess={() => {
                     setIsDeleteOpen(false);
-                    onAdminDeleted(selectedAdmin._id);
+                    onAdminDeleted(selectedAdmin?._id || selectedAdmin?.id);
                   }}
                 />
               )}

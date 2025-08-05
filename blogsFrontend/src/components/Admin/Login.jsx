@@ -7,12 +7,19 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../Navbar';
 
 const Login = () => {
-  const { axios, setToken, setRole, role, setAdminData } = useAppContext();
+  const { axios, setToken, setRole, role, theme } = useAppContext();
 
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showForgotPopup, setShowForgotPopup] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotOtpSent, setForgotOtpSent] = useState(false);
+  const [forgotOtp, setForgotOtp] = useState('');
+  const [forgotOtpVerified, setForgotOtpVerified] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
   const [logInusr, setLogInusr] = useState({});
   const [otpSent, setOtpSent] = useState({
     otpsnd: false,
@@ -22,6 +29,65 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { otpsnd, isOTPverified, otpval } = otpSent;
   const [showPassword, setShowPassword] = useState(false);
+
+  const handleSendForgotOtp = async () => {
+    try {
+      const { data } = await axios.post('/api/v1/otp/reqOTP', {
+        email: forgotEmail,
+        role: 'superAdmin',
+        logInusr
+      });
+      if (data.success) {
+        toast.success(data.message);
+        setForgotOtpSent(true);
+      } else {
+        toast.error(data.message);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err.message);
+    }
+  };
+
+  const handleVerifyForgotOtp = async () => {
+    try {
+      const { data } = await axios.post('/api/v1/otp/verifyOTP', {
+        email: forgotEmail,
+        otp: forgotOtp,
+        role: 'superAdmin',
+      });
+      if (data.success) {
+        toast.success(data.message);
+        setForgotOtpVerified(true);
+      } else {
+        toast.error(data.message);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err.message);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    try {
+      const { data } = await axios.post('/api/v1/superadmin/resetPassword', {
+        email: forgotEmail,
+        newPassword,
+      });
+      if (data.success) {
+        toast.success(data.message);
+        setShowForgotPopup(false);
+        // reset state
+        setForgotEmail('');
+        setForgotOtp('');
+        setNewPassword('');
+        setForgotOtpSent(false);
+        setForgotOtpVerified(false);
+      } else {
+        toast.error(data.message);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err.message);
+    }
+  }
 
   useEffect(() => {
     const usrInfo = async () => {
@@ -90,11 +156,8 @@ const Login = () => {
         axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
         // Redirect based on role
         if (data.role == 'Admin') {
-          console.log(data.role)
           navigate('/admin')
-          setAdminData(data.data)
         } else if (data.role == 'superAdmin') {
-          console.log(data.role)
           navigate('/superadmin')
         }
       } else if (data.success == false) {
@@ -131,11 +194,11 @@ const Login = () => {
             </div>
           )}
           <div className='flex justify-between items-center py-2 px-4'>
-            <button className={`font-bold ${role=='superAdmin' && 'bg-[#6156E7] text-white'} py-2 px-4 rounded-md`} onClick={()=>{
+            <button className={`font-bold ${role=='superAdmin' && 'bg-[#6156E7] text-white'} py-2 px-4 rounded-md cursor-pointer`} onClick={()=>{
               setRole('superAdmin')
               localStorage.setItem('userRole', 'superAdmin');
               }}>Super Admin</button>
-            <button className={`font-bold ${(role=='Admin') && 'bg-[#6156E7] text-white'} py-2 px-4 rounded-md`} onClick={()=>{
+            <button className={`font-bold ${(role=='Admin') && 'bg-[#6156E7] text-white'} py-2 px-4 rounded-md cursor-pointer`} onClick={()=>{
               setRole('Admin')
               localStorage.setItem('userRole', 'Admin');
               }}>Admin</button>
@@ -224,6 +287,8 @@ const Login = () => {
                     {showPassword ? <FiEyeOff /> : <FiEye />}
                   </span>
                 </div>
+                { role == 'superAdmin' && <p onClick={() => setShowForgotPopup(true)}
+                   className='text-blue-800 hover:cursor-pointer hover:underline mb-5' >Forgot password?</p> }
                 <button
                   type='submit'
                   className={`w-full py-3 font-medium bg-black text-white rounded transition-all
@@ -235,6 +300,84 @@ const Login = () => {
                 </button>
               </div>
             </form>
+            {showForgotPopup && (
+              <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center">
+                <div className={`bg-white rounded-lg p-6 w-full max-w-sm relative shadow-xl ${theme==='dark' ? 'dark:bg-[#0B111C] dark:border-white dark:border-2' : ''}`}>
+                  <button
+                    onClick={() => setShowForgotPopup(false)}
+                    className="absolute top-2 right-2 text-gray-500 hover:text-black text-xl cursor-pointer"
+                  >
+                    &times;
+                  </button>
+                  <h2 className={`text-lg font-semibold mb-4 text-center ${theme=='dark'? 'text-gray-300' : ''}`}>Reset Password</h2>
+
+                  <input
+                    type="email"
+                    placeholder="Enter your email"
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className={`w-full mb-3 border border-gray-300 rounded p-2 ${theme=='dark' && 'dark:text-gray-200'}`}
+                    required
+                  />
+
+                  {!forgotOtpSent ? (
+                    <button
+                      className="w-full bg-blue-600 text-white py-2 rounded mb-2 cursor-pointer hover:bg-blue-700 transition"
+                      onClick={async () => {
+                        setForgotLoading(true);
+                        await handleSendForgotOtp();
+                        setForgotLoading(false);
+                      }}
+                      disabled={forgotLoading}
+                    >
+                      {forgotLoading ? 'Sending OTP...' : 'Send OTP'}
+                    </button>
+                  ) : !forgotOtpVerified ? (
+                    <>
+                      <input
+                        type="text"
+                        placeholder="Enter OTP"
+                        value={forgotOtp}
+                        onChange={(e) => setForgotOtp(e.target.value)}
+                        className={`w-full mb-3 border border-gray-300 rounded p-2 ${theme=='dark' && 'dark:text-gray-200'}`}
+                      />
+                      <button
+                        className="w-full bg-blue-600 text-white py-2 rounded mb-2 cursor-pointer hover:bg-blue-700 transition"
+                        onClick={async () => {
+                          setForgotLoading(true);
+                          await handleVerifyForgotOtp();
+                          setForgotLoading(false);
+                        }}
+                        disabled={forgotLoading}
+                      >
+                        {forgotLoading ? 'Verifying...' : 'Verify OTP'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <input
+                        type="password"
+                        placeholder="Enter new password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className={`w-full mb-3 border border-gray-300 rounded p-2 ${theme=='dark' && 'dark:text-gray-200'}`}
+                      />
+                      <button
+                        className="w-full bg-green-600 text-white py-2 rounded cursor-pointer hover:bg-green-700 transition"
+                        onClick={async () => {
+                          setForgotLoading(true);
+                          await handleChangePassword();
+                          setForgotLoading(false);
+                        }}
+                        disabled={forgotLoading}
+                      >
+                        {forgotLoading ? 'Changing...' : 'Change Password'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

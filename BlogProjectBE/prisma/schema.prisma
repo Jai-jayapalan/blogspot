@@ -4,14 +4,14 @@ generator client {
 
 datasource db {
   provider = "mysql"
-  url      = "mysql://cospixar_test:PRAVEENkumar07@localhost:3306/cospixar_test_db"
+  url      = "mysql://root:Jayapalan24k@localhost:3306/blogspot"
 }
 
 model Blog {
   id             Int       @id @default(autoincrement())
   title          String
   subTitle       String?
-  description    String
+  description    String @db.LongText
   category       String
   categorySlug   String
   slug           String    @unique
@@ -21,6 +21,7 @@ model Blog {
   isScheduled    Boolean   @default(false)
   scheduledTime  DateTime?
   isPublished    Boolean?
+  isReminderSent Boolean   @default(false)
   isDraft        Boolean   @default(false)
   isTrash        Boolean   @default(false)
   createdAt      DateTime  @default(now())
@@ -80,4 +81,43 @@ model Comment {
 model Subscribe {
   id    Int    @id @default(autoincrement())
   email String @unique
+}
+
+
+model CourseData {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(20)
+  phoneNumber  String   @unique @db.Char(10)
+  whatsAppNum  String   @unique @db.Char(10)
+  email        String   @unique @db.VarChar(255)
+  courseName   CourseName @default(FULL_STACK_WEB_DEVELOPMENT)
+  leadId       String   @unique @default(dbgenerated()) // will need to be generated in backend logic
+  district     String   @db.VarChar(255)
+  callStatus   CallStatus @default(PENDING)
+  assignedTo   LeadUser?    @relation(fields: [assignedToId], references: [id])
+  assignedToId Int?
+  assignedAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model LeadUser {
+  id         Int          @id @default(autoincrement())
+  name       String
+  // Add other user fields as needed
+  courses    CourseData[] // 1:N relation
+}
+
+// Enums
+
+enum CourseName {
+  FULL_STACK_WEB_DEVELOPMENT
+  FULL_STACK_APP_DEVELOPMENT
+  ARTIFICIAL_INTELLIGENCE
+  MACHINE_LEARNING
+}
+
+enum CallStatus {
+  PENDING
+  ATTEMPTED
 }

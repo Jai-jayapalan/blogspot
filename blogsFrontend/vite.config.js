@@ -8,9 +8,12 @@ export default defineConfig({
   plugins: [react(),
     tailwindcss()
   ],
+  optimizeDeps: {
+    exclude: ['quill-resize-image.js', 'react-quill-new.js']
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
-  }
+  },
 })

@@ -1,92 +1,129 @@
-import React, { useEffect, useRef } from 'react';
-import Quill from 'quill';
-import 'quill/dist/quill.snow.css';
-
+import React, { useEffect, useImperativeHandle, forwardRef, useRef } from 'react';
+import { Helmet } from 'react-helmet';
+import ReactQuill, {Quill} from 'react-quill-new';
+import ImageResize from 'quill-image-resize-module-react';
+import ImageUploader from 'quill-image-uploader';
+import 'react-quill-new/dist/quill.snow.css';
 
 const fonts = [
-  { name: 'Arial', value: 'arial' },
-  { name: 'Comic Sans', value: 'comic-sans' },
-  { name: 'Courier New', value: 'courier-new' },
-  { name: 'Georgia', value: 'georgia' },
-  { name: 'Helvetica', value: 'helvetica' },
-  { name: 'Lucida', value: 'lucida' },
-  { name: 'Times New Roman', value: 'times-new-roman' },
-  { name: 'Verdana', value: 'verdana' },
-  { name: 'Poppins', value: 'poppins' },
-  { name: 'Roboto', value: 'roboto' }
+  { name: 'Arial', value: 'arial', family: 'Arial, sans-serif' },
+  { name: 'Comic Sans MS', value: 'comic-sans', family: '"Comic Sans MS", cursive, sans-serif' },
+  { name: 'Courier New', value: 'courier-new', family: '"Courier New", Courier, monospace' },
+  { name: 'Georgia', value: 'georgia', family: 'Georgia, serif' },
+  { name: 'Helvetica', value: 'helvetica', family: 'Helvetica, sans-serif' },
+  { name: 'Lucida Sans', value: 'lucida', family: '"Lucida Sans Unicode", "Lucida Grande", sans-serif' },
+  { name: 'Times New Roman', value: 'times-new-roman', family: '"Times New Roman", Times, serif' },
+  { name: 'Verdana', value: 'verdana', family: 'Verdana, sans-serif' },
+  { name: 'Poppins', value: 'poppins', family: '"Poppins", sans-serif' },
+  { name: 'Roboto', value: 'roboto', family: '"Roboto", sans-serif' }
 ];
 
-const Font = Quill.import('formats/font')
-Font.whitelist = fonts.map(font => font.value)
-Quill.register(Font, true)
+// const Font = Quill.import('formats/font');
+// Font.whitelist = fonts.map(font => font.value);
+// Quill.register(Font, true);
 
 const fontSizeStyle = Quill.import('attributors/style/size');
 fontSizeStyle.whitelist = ['12px', '14px', '16px', '18px', '20px', '24px', '32px'];
 Quill.register(fontSizeStyle, true);
 
-const QuillEditor = ({ value, onChange, placeholder = 'Write something amazing...' }) => {
-  const editorRef = useRef(null);
-  const quillRef = useRef(null);
+Quill.register('modules/imageResize', ImageResize)
+Quill.register('modules/imageUploader', ImageUploader);
 
+const QuillEditor = forwardRef(({ value, onChange, placeholder = 'Write something amazing...' }, ref) => {
+  const editorRef = useRef(null);
+  const quillInstanceRef = useRef(null);
+
+  useImperativeHandle(ref, () => quillInstanceRef.current);
+
+  const modules = {
+    toolbar: {
+      container: [
+        ['bold', 'italic', 'underline', 'strike'],
+        ['blockquote', 'code-block'],
+        [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+        [{ 'script': 'sub' }, { 'script': 'super' }],
+        [{ 'indent': '-1' }, { 'indent': '+1' }],
+        [{ 'direction': 'rtl' }],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+        [{ 'color': [] }, { 'background': [] }],
+        [{ 'align': [] }], // ✅ this includes center align
+        ['link', 'image', 'video'],
+        ['clean'],
+        [{ 'font': fonts.map(font => font.value) }],
+      ],
+       imageResize: {
+                modules: ['Resize', 'DisplaySize', 'Toolbar']
+       },
+      resize: {
+        locale: {},
+      },
+      formats: [
+        'image',
+      ],
+    }
+  }
+
+  const formats = [
+          'font', 'size', 'bold', 'italic', 'underline', 'strike',
+          'blockquote', 'code-block', 'header',
+          'list', 'script', 'indent', 'direction',
+          'color', 'background', 'align',
+          'link', 'image', 'video'
+  ]
+  
   useEffect(() => {
-    if (!quillRef.current && editorRef.current) {
-      quillRef.current = new Quill(editorRef.current, {
+    if (!quillInstanceRef.current && editorRef.current) {
+      quillInstanceRef.current = new Quill(editorRef.current, {
         theme: 'snow',
         placeholder,
-        modules: {
-          toolbar: {
-            container: [
-              ['bold', 'italic', 'underline', 'strike'],
-              ['blockquote', 'code-block'],
-              [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-              [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-              [{ 'script': 'sub' }, { 'script': 'super' }],
-              [{ 'indent': '-1' }, { 'indent': '+1' }],
-              [{ 'direction': 'rtl' }],
-              [{ 'size': ['small', false, 'large', 'huge'] }],
-              [{ 'color': [] }, { 'background': [] }],
-              [{ 'align': [] }],
-              ['link', 'image', 'video'],
-              ['clean'],
-              [{ 'font': fonts.map(font => font.value) }],
-            ],
-            handlers: {
-              'font': (value) => {
-                const quill = this.quill
-                quill.format('font', value)
-              }
-            }
-          }
-      }});
+      });
 
-      // Set initial value if provided
       if (value) {
-        quillRef.current.root.innerHTML = value;
+        quillInstanceRef.current.root.innerHTML = value;
       }
 
-      // Listen for changes
-      quillRef.current.on('text-change', () => {
+      quillInstanceRef.current.on('text-change', () => {
         if (onChange) {
-          onChange(quillRef.current.root.innerHTML);
+          onChange(quillInstanceRef.current.root.innerHTML);
         }
       });
     }
   }, []);
 
   return (
-    <div className="quill-editor">
+    <>
+      <Helmet>
+        <link href="https://fonts.googleapis.com/css2?family=Roboto&family=Poppins&display=swap" rel="stylesheet" />
+      </Helmet>
+      <div className="quill-editor">
         <style>
-            {`
-          ${fonts.map(font => `
-            .ql-font-${font.value} {
-              font-family: ${font.name}, ${font.value.includes('sans') ? 'sans-serif' : 'serif'};
+          {
+            `.ql-snow .ql-picker.ql-font {
+              font-size: 14px; /* controls dropdown picker text size */
             }
-          `).join('')}
-        `}
+            .ql-snow .ql-picker.ql-font .ql-picker-label::before,
+            .ql-snow .ql-picker.ql-font .ql-picker-item::before {
+              font-size: 14px; /* controls item size inside dropdown */
+            }`
+          }
+          {fonts.map(font => `
+            .ql-snow .ql-picker.ql-font .ql-picker-label[data-value="${font.value}"]::before,
+            .ql-snow .ql-picker.ql-font .ql-picker-item[data-value="${font.value}"]::before {
+              content: "${font.name}";
+              text-size: "${5}";
+              font-family: ${font.family};
+            }
+
+            .ql-font-${font.value} {
+              font-family: ${font.family};
+            }
+          `).join('\n')}
         </style>
-      <div ref={editorRef} style={{ minHeight: '300px' }} />
-    </div>
+        <ReactQuill modules={modules} formats={formats} value={value} onChange={onChange} />
+      </div>
+    </>
   );
-};
+});
 
 export default QuillEditor;

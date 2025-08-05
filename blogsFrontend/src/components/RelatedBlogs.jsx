@@ -36,7 +36,7 @@ const RelatedBlogs = ({ category, title }) => {
             <img
               src={item.image}
               alt={item.title}
-              className="w-35 h-25 object-fill"
+              className="w-35 object-fill h-full"
             />
             <div className="p-4 border-l-2 border-black px-4 py-2">
               <h3 className="text-base font-semibold text-gray-800 line-clamp-2">

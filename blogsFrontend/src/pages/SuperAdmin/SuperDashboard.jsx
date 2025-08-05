@@ -26,7 +26,6 @@ const SuperDashboard = () => {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
-      console.log(data)
       data.success ? setDashboardData(data.data) : toast.error(data.message)
     } catch (error) {
       toast.error(error.message)
@@ -50,7 +49,7 @@ const SuperDashboard = () => {
       }
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
         <div className={cardBoxStyle}>
-          <img src={assets.dashboard_icon_1} alt="dashboard-icon" className="w-10 h-10" />
+          <img src={assets.dashboard_icon_1} alt="dashboard-icon" className="w-15 h-15" />
           <div>
             <p className='text-lg sm:text-xl font-semibold text-gray-600'>
               {dashboardData.blogs}</p>
@@ -58,7 +57,7 @@ const SuperDashboard = () => {
           </div>
         </div>
         <div className={cardBoxStyle}>
-          <img src={assets.dashboard_icon_2} alt="dashboard-icon" className="w-10 h-10" />
+          <img src={assets.dashboard_icon_2} alt="dashboard-icon" className="w-15 h-15" />
           <div>
             <p className='text-lg sm:text-xl font-semibold text-gray-600'>
               {dashboardData.comments}</p>
@@ -66,7 +65,7 @@ const SuperDashboard = () => {
           </div>
         </div>
         <div className={cardBoxStyle}>
-          <img src={assets.dashboard_icon_2} alt="dashboard-icon" className="w-10 h-10" />
+          <img src={assets.dashboard_icon_2} alt="dashboard-icon" className="w-15 h-15" />
           <div>
             <p className='text-lg sm:text-xl font-semibold text-gray-600'>
               {dashboardData.comments}</p>
@@ -74,7 +73,7 @@ const SuperDashboard = () => {
           </div>
         </div>
         <div className={cardBoxStyle}>
-          <img src={assets.dashboard_icon_3} alt="dashboard-icon" className="w-10 h-10" />
+          <img src={assets.dashboard_icon_3} alt="dashboard-icon" className="w-15 h-15" />
           <div>
             <p className='text-lg sm:text-xl font-semibold text-gray-600'>
               {dashboardData.drafts}</p>

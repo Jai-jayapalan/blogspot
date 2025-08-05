@@ -1,31 +1,32 @@
 const fs = require('fs')
-const mongoose = require('mongoose')
 const slugify = require('slugify')
 const ImagekitConfig = require('../config/ImagekitConfig.js')
-const GeminiConfig = require('../config/GeminiConfig.js')
 
-const BlogModel = require('../model/BlogModel.js')
-const AdminModel = require('../model/adminModel.js')
-const CommentModel = require('../model/CommentsModel.js')
-const SubscribeModel = require('../model/subscribeModel.js')
+const prisma = require('../config/prismaConfig.js')
 const transporter = require('../config/nodemailConfig.js')
+const { generateNewBlogEmail } = require('../utils/genOTPTemp.js')
 
 const addBlog = async (req, res) => {
     try {
-        const { title, subtitle, description, category, isPublished, faqs } = JSON.parse(req.body.blog);
-        const adminId = req.user._id
+        const { title, subtitle, description, category, isPublished, faqs, isScheduled, scheduledTime } = JSON.parse(req.body.blog) || req.body || req.blog.blog;
+        const adminId = req.user._id || req.user.id
         const imageFile = req.file;
-        console.log(JSON.parse(req.body.blog))
-        console.log("crossed 1st step")
+        const existingImage = req.body?.image;
+        console.log(req.body)
+        console.log(req.file)
+        console.log(req.body?.image)
 
-        const categorySlug = slugify(category, { lower: true, strict: true, remove: /[*+~.()'"!:@]/g });
-        const slug = slugify(title, { lower: true, strict: true, remove: /[*+~.()'"!:@]/g });
-        console.log("crossed 2nd step")
+        if (!title || !description || !category || (!imageFile && !existingImage)) {
+          return res.status(400).json({ success: false, message: 'Missing required fields' });
+        }
+        console.log("input fields filled")
 
-        if(!title || !description || !category || !imageFile)   return res.status(400).json({ success: false, message: 'Missing reqiured fields' })
-        console.log("crossed 3rd step")
+        let image;
+        if (existingImage && existingImage.includes('imagekit')) {
+          image = existingImage;
+        } else if (imageFile) {
         const fileBuffer = fs.readFileSync(imageFile.path)
-        console.log("crossed 4th step")
+        console.log("new image...")
         // upload Image to imagekit
         const responsefromImagekit = await ImagekitConfig.upload({
             file: fileBuffer,
@@ -34,7 +35,7 @@ const addBlog = async (req, res) => {
         })
 
         // optimize Image via imagekit
-        const optimizedImageUrl = ImagekitConfig.url({
+        image = ImagekitConfig.url({
             path: responsefromImagekit.filePath,
             transformation: [
                 { quality: 'auto:low' },       // compresses more than 'auto'
@@ -43,25 +44,24 @@ const addBlog = async (req, res) => {
                 { progressive: true }          // for JPEG (makes large images load gradually)
             ]
         })
-        console.log("crossed 5th step")
-
-        const image = optimizedImageUrl;
-        const imageAlt = imageFile.originalname;
-
-        const newData = await BlogModel.create({
-            title: title, subTitle: subtitle, description: description,
-            category: category, categorySlug: categorySlug, slug: slug,
-            image: image, imageAlt: imageAlt, faqs: faqs,
-            isPublished: isPublished, admin: adminId
-        })
-        console.log('saved data to db')
-        if(!newData) {
-            return res.status(400).json({ success: false, message: 'Failed to save data in database' })
+        console.log("Added to imagekit")
+      } else {
+          console.log("Failed on putting")
+          return res.status(400).json({ success: false, message: 'No valid image provided' });
         }
+
+        const blog = await prisma.blog.create({ data: { 
+            title, subTitle: subtitle, description, categorySlug: slugify(category, { lower: true, strict: true }),
+            slug: slugify(title, { lower: true, strict: true }), image, imageAlt: title, isPublished, faqs: { create: faqs }, adminId: adminId,
+            isScheduled, scheduledTime: isScheduled ? new Date(scheduledTime) : null,
+            category:  category
+         } })
+        console.log("stored data")
 
         return res.status(201).json({
             success: true,
-            message: 'Blog added successfull to the database',
+            message: 'Blog added successfully',
+            data: blog
         })
     } catch (error) {
         console.error("Error adding blog:", error)
@@ -71,7 +71,7 @@ const addBlog = async (req, res) => {
 
 const getAllBlog = async (req, res) => {
     try {
-        const blogs = await BlogModel.find({ isPublished: true })
+        const blogs = await prisma.blog.findMany({ where: { isPublished: true, isDraft: false, isTrash: false } })
 
         if(blogs.lenght === 0) {
             return res.status(200).json({ 
@@ -89,7 +89,7 @@ const getAllBlog = async (req, res) => {
             data: blogs
         })
     } catch (error) {
-        return res.status(500).json({ message: error.message })
+        return res.status(500).json({ success: false, message: error.message })
     }
 }
 
@@ -98,23 +98,27 @@ const getBlogBySlug = async (req, res) => {
         const { category, slug } = req.params;
 
         // Find and increment views in one query
-        const blog = await BlogModel.findOneAndUpdate(
-            { categorySlug: category, slug: slug },
-            { $inc: { views: 1 } },
-            { new: true }
-        );
+        const blog = await prisma.blog.updateMany({ 
+          where: { categorySlug: category, slug: slug },
+          data: { views: { increment: 1 } }
+        })
 
-        if (!blog) {
-            return res.status(404).json({ message: 'Blog not found' });
-        }
+        const updatedBlog = await prisma.blog.findFirst({
+          where: {
+            categorySlug: category,
+            slug: slug,
+          },
+        });
+
+        if (!updatedBlog) return res.status(404).json({ success: true, message: 'Blog not found' });
 
         return res.status(200).json({
             success: true,
             message: 'Blog retrieved successfully',
-            data: blog
+            data: updatedBlog
         });
     } catch (error) {
-        return res.status(500).json({ message: error.message })
+        return res.status(500).json({ success: false, message: error.message })
     }
 }
 
@@ -122,14 +126,10 @@ const getBlogbyId = async (req, res) => {
     try {
         const { blogId } = req.params;
 
-        if (!mongoose.Types.ObjectId.isValid(blogId)) {
-            return res.status(400).json({ message: 'Invalid blog ID' });
-        }
-
-        const blog = await BlogModel.findById(blogId)
+        const blog = await prisma.blog.findUnique({ where: { id: parseInt(blogId) } });
 
         if(!blog) {
-            return res.status(404).json({ message: 'Blog not found' })
+            return res.status(404).json({ success: true, message: 'Blog not found' })
         }
 
         return res.status(200).json({
@@ -138,26 +138,26 @@ const getBlogbyId = async (req, res) => {
             data: blog
         })
     } catch (error) {
-        return res.status(500).json({ message: error.message })
+        return res.status(500).json({ success: false, message: error.message })
     }
 }
 
 const deleteBlogbyId = async (req, res) => {
     try {
         const { delBlog } = req.params;
+        const blogId = parseInt(delBlog);
 
-        if (!mongoose.Types.ObjectId.isValid(delBlog)) {
-            return res.status(400).json({ message: 'Invalid blog ID' });
-        }
+        await prisma.faq.deleteMany({
+          where: { blogId: blogId },
+        });
 
-        const blog = await BlogModel.findByIdAndDelete(delBlog)
+        await prisma.comment.deleteMany({
+          where: { blogId: blogId },
+        });
 
-        if (!blog) {
-            return res.status(404).json({ success: false, message: 'Blog not found for deletion' });
-        }
-        
+        const blog = await prisma.blog.delete({ where: { id: parseInt(delBlog) } });
         // del all comments associated with blog
-        await CommentModel.deleteMany({ blog: delBlog })
+        await prisma.comment.deleteMany({ where: { blogId: parseInt(delBlog) }});
 
         return res.status(200).json({
             success: true,
@@ -172,49 +172,52 @@ const togglePublish = async (req, res) => {
     try {
         const { id } = req.params;
 
-        if (!mongoose.Types.ObjectId.isValid(id)) {
-            return res.status(400).json({ message: 'Invalid blog ID' });
-        }
+        const existing = await prisma.blog.findUnique({ where: { id: parseInt(id) } })
 
-        const blog = await BlogModel.findById(id)
+        if(!existing) return res.status(404).json({ success: false, message: 'Blog not found' })
 
-        if(!blog) return res.status(404).json({ message: 'Blog not found' })
-
-        // const { title, description, categorySlug, slug } = blog
+        const wasPublished = existing.isPublished
         
-        const wasPublished = blog.isPublished;
-        blog.isPublished = !blog.isPublished;
-        await blog.save()
+        const updatedBlog = await prisma.blog.update({
+          where: { id: parseInt(id) },
+          data: { isPublished: !wasPublished }
+        })
 
-        // // send email only if blog is published
-        // if(!wasPublished && blog.isPublished) {
-        //     const subscribers = await SubscribeModel.find({});
-        //     const emails = subscribers.map(sub => sub.email);
+        // send email only if blog is published
+        if(!wasPublished && updatedBlog.isPublished) {
+            const subscribers = await prisma.subscribe.findMany();
+            const emails = subscribers.map(sub => sub.email);
+            const { title, categorySlug, slug } = updatedBlog;
+            const description = "Hi this is jai"
+            console.log("destructured updatedBlogs.....")
+            console.log(emails)
             
-        //     const mailOptions = {
-        //         from: process.env.EMAIL_FROM,
-        //         subject: 'New Blog Published',
-        //         html: generateNewBlogEmail({ blogTitle: title, blogSummary: description, categorySlug: categorySlug, slug: slug })
-        //     }
+            const mailOptions = {
+                from: process.env.EMAIL_FROM,
+                subject: 'New Blog Published',
+                html: generateNewBlogEmail({ blogTitle: title, blogSummary:description, categorySlug: categorySlug, slug: slug }),
+            }
 
-        //     await Promise.all(
-        //         emails.map( async (email) => {
-        //             await transporter.sendMail({ ...mailOptions, to: email })
-        //         })
-        //     )
-        // }
+            await transporter.verify((err, success) => {
+              if (err) {
+                console.error("SMTP config issue:", err);
+              } else {
+                console.log("SMTP ready to send emails");
+              } if (success) { console.log("success", success) }
+            });
 
+            await Promise.all(
+                emails.map( async (email) => {
+                  try {
+                    await transporter.sendMail({ ...mailOptions, to: email });
+                    console.log(`Email sent to: ${email}`);
+                  } catch (error) {
+                    console.error("Failed to send email", error?.message || error)
+                  }
+                })
+            )
+        }
         return res.status(200).json({ success: true, message: 'Blog status updated' })
-
-    } catch (error) {
-        return res.status(500).json({ message: error.message })
-    }
-}
-
-const generateContent = async (req, res) => {
-    try {
-        const content = await GeminiConfig('Generate a strong random password, dont add extra words like here is the random password')
-        return res.status(200).json({ success: true, data: content })
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message })
     }
@@ -229,16 +232,13 @@ const subscribeForNewBlog = async (req, res) => {
         }
 
         // check if email is already subscribed
-        const existingSubEmail = await SubscribeModel.findOne({ email });
+        const existingSubEmail = await prisma.subscribe.findUnique({ where: { email: email } })
         if (existingSubEmail) {
             return res.status(400).json({ success: false, message: 'Email already subscribed' });
-        } else {
-            // create new subscription
-            await SubscribeModel.create({ email });
         }
+        await prisma.subscribe.create({ data: { email } });
 
         return res.status(200).json({ success: true, message: 'Subscribed successfully' });
-
     } catch (error) {
         return res.status(500).json({ success: false, message: error.message })
     }
@@ -246,39 +246,17 @@ const subscribeForNewBlog = async (req, res) => {
 
 const saveDraftBlog = async (req, res) => {
   try {
-    const {
-      blogId,
-      title,
-      subtitle,
-      description,
-      category,
-      isPublished,
-      isScheduled,
-      scheduledTime,
-      faqs,
-    } = JSON.parse(req.body.blog);
+    const parsedBlog = req.body.blog ? typeof req.body.blog === 'string' ? JSON.parse(req.body.blog) : req.body.blog : req.body;
 
-    const adminId = req.user._id;
+    const {  blogId, title, subtitle, description, category, isScheduled, scheduledTime, faqs } = parsedBlog;
+
+    const adminId = req.user._id || req.user.id
     const imageFile = req.file;
 
-    if (!title || !description || !category) {
-      return res.status(400).json({
-        success: false,
-        message: 'Missing required fields',
-      });
-    }
+    if (!title || !description || !category) return res.status(400).json({ success: false, message: 'Missing required fields' });
 
-    let slug = slugify(title, {
-      lower: true,
-      strict: true,
-      remove: /[*+~.()'"!:@]/g,
-    });
-
-    let categorySlug = slugify(category, {
-      lower: true,
-      strict: true,
-      remove: /[*+~.()'"!:@]/g,
-    });
+    let slug = slugify(title, { lower: true, strict: true, remove: /[*+~.()'"!:@]/g });
+    let categorySlug = slugify(category, { lower: true, strict: true, remove: /[*+~.()'"!:@]/g });
 
     let image = '';
     let imageAlt = '';
@@ -301,59 +279,45 @@ const saveDraftBlog = async (req, res) => {
           { progressive: true },
         ],
       });
-
       imageAlt = imageFile.originalname;
     }
 
-    const draftData = {
-      title,
-      subTitle: subtitle,
-      description,
-      category,
-      categorySlug,
-      slug,
-      isPublished: false,
-      isScheduled: isScheduled || false,
-      scheduledTime: isScheduled ? scheduledTime : null,
-      faqs,
-      isDraft: true,
-      admin: adminId,
-      isTrash: false
-    };
+    const blogData = { title, subTitle: subtitle, description, category, categorySlug, slug, isPublished: false,
+      isScheduled: isScheduled || false, scheduledTime: isScheduled ? new Date(scheduledTime) : null, isDraft: true, 
+      isTrash: false, adminId: parseInt(adminId), ...(image && { image, imageAlt }) };
 
     // Add image only if uploaded
     if (image) {
-      draftData.image = image;
-      draftData.imageAlt = imageAlt;
+      blogData.image = image;
+      blogData.imageAlt = imageAlt;
     }
 
     let draft;
+
     if (blogId) {
-      draft = await BlogModel.findOneAndUpdate(
-        { _id: blogId, admin: adminId },
-        draftData,
-        { new: true }
-      );
+      await prisma.faq.deleteMany({ where: { blogId: parseInt(blogId) } });
+
+      draft = await prisma.blog.update({ 
+        where: { id: parseInt(blogId) },
+        data: { ...blogData, faqs: { create: faqs || [] } }
+       })
     } else {
-      draft = await BlogModel.create(draftData);
+      draft = await prisma.blog.create({ 
+        data: { ...blogData, faqs: { create: faqs || [] } }
+      })
     }
 
-    return res.status(200).json({
-      success: true,
-      message: 'Draft saved successfully',
-      blogId: draft._id,
-    });
+    return res.status(200).json({ success: true, message: 'Draft saved successfully', blogId: draft._id });
   } catch (error) {
-    console.error("Error saving draft:", error);
-    return res.status(500).json({ success: false, message: error.message });
-  }
+      return res.status(500).json({ success: false, message: error.message });
+    }
 };
 
 const getUserDrafts = async (req, res) => {
   try {
     const authorId = req.user._id || req.user.id;
 
-    const drafts = await BlogModel.find({ admin: authorId, isDraft: true, isTrash: false });
+    const drafts = await prisma.blog.findMany({ where: { adminId: parseInt(authorId), isDraft: true, isTrash: false } })
 
     return res.status(200).json({ success: true, message: "Retrived successfully", data: drafts });
   } catch (err) {
@@ -365,38 +329,21 @@ const getUserDrafts = async (req, res) => {
 const MoveToTrash = async (req, res) => {
   try {
     const { id } = req.params;
-    const adminId = req.user._id || req.user.id;
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ message: 'Invalid blog ID' });
-    }
+    const adminId = req.user?._id || req.user?.id;
 
     // Fetch the blog (single doc)
-    const blog = await BlogModel.findOne({ _id: id, admin: adminId });
-    if (!blog) {
-      return res.status(404).json({ success: false, message: 'No blog found' });
-    }
-
-    // Optional: Check ownership
-    if (String(blog.admin) !== String(adminId)) {
-      return res.status(403).json({ success: false, message: 'Unauthorized access' });
-    }
+    const blog = await prisma.blog.findFirst({ where: { id: parseInt(id), adminId: parseInt(adminId) } });
+    if (!blog) return res.status(404).json({ success: false, message: 'No blog found' })
 
     // Update trash status
-    if(!blog.isTrash) {
-      // move to trash
-      blog.isTrash = true;
-      blog.isDraft = false;
-      blog.isPublished = false;
-    } else {
-      // restore from trash
-      blog.isTrash = false;
-      blog.isDraft = true;
-      blog.isPublished = false;
-    }
-    await blog.save();
+    const updatedBlog = await prisma.blog.update({
+      where: { id: parseInt(id) },
+      data: {
+        isTrash: !blog.isTrash, isDraft: blog.isTrash, isPublished: false
+      }
+    })
 
-    return res.status(200).json({ success: true, message: blog.isTrash ? 'Blog moved to trash' : 'Blog restored from trash', });
+    return res.status(200).json({ success: true, message: updatedBlog.isTrash ? 'Blog moved to trash' : 'Blog restored from trash', });
   } catch (error) {
     return res.status(500).json({ success: false, message: error?.message || error });
   }
@@ -407,17 +354,10 @@ const getRetriveFromTrash = async (req, res) => {
   try {
     const adminId = req.user._id || req.user.id;
 
-    const getAllBlogFromTrash = await BlogModel.find({ isTrash: true, admin: adminId });
+    const trashedBlogs = await prisma.blog.findMany({ where: { isTrash: true, adminId: parseInt(adminId) } })
+    if (!trashedBlogs || trashedBlogs.length === 0) return res.status(200).json({ success: true, message: 'No trashed blogs found' })
 
-    if (!getAllBlogFromTrash || getAllBlogFromTrash.length === 0) {
-      return res.status(404).json({ success: false, message: 'No trashed blogs found' });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: 'Successfully retrieved trashed blogs',
-      data: getAllBlogFromTrash
-    });
+    return res.status(200).json({ success: true, message: 'Successfully retrieved trashed blogs', data: trashedBlogs });
   } catch (error) {
     return res.status(500).json({ success: false, message: error?.message || error });
   }
@@ -426,26 +366,37 @@ const getRetriveFromTrash = async (req, res) => {
 const getAuthorName = async (req, res) => {
   try {
     const blogId = req.params.blogId;
+
     // chk blog is exists?
-    const blog = await BlogModel.findById({ _id: blogId })
+    const blog = await prisma.blog.findUnique({ where: { id: parseInt(blogId) } })
     if(!blog) return res.status(404).json({ success: true, message: 'No blog Found' })
     
     // chk admin
-    const adminData = await AdminModel.findOne({ _id: blog.admin })
-    if(!adminData) return res.status(404).json({ success: true, message: "No admin Found" })
+    const admin = await prisma.admin.findUnique({ where: { id: blog.adminId } })
+    if(!admin) return res.status(404).json({ success: true, message: "No admin Found" })
     
-    return res.status(200).json({ success: true, data: adminData.userName })
-
+    return res.status(200).json({ success: true, data: admin.userName })
   } catch (error) {
     return res.status(500).json({ success: false, message: "Something went wrong" })
+  }
+}
+
+const fetchFaqs = async (req, res) => {
+  try {
+    const {blogId} = req.params
+    const blog = await prisma.faq.findMany({ where: { blogId: Number(blogId) } })
+    if(!blog) return res.status(404).json({ success: false, message: "No blog found" })
+    return res.status(200).json({ success: true, data: blog })
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error?.message })
   }
 }
 
 module.exports = {
     addBlog, getAllBlog, 
     deleteBlogbyId,
-    togglePublish, generateContent,
+    togglePublish,
     subscribeForNewBlog,
     getBlogbyId, getBlogBySlug, getUserDrafts, saveDraftBlog,
-    MoveToTrash, getRetriveFromTrash, getAuthorName
+    MoveToTrash, getRetriveFromTrash, getAuthorName, fetchFaqs
 }

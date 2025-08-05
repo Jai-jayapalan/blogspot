@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 
 import { useAppContext } from '../../context/AppContext'
 import { assets } from '../../assets/assets'
@@ -8,8 +8,7 @@ import { Helmet } from 'react-helmet';
 const AddAdmin = () => {
 
   const { axios } = useAppContext()
-  const [isAdding, setIsAdding] = useState(false);
-
+  
   const [image, setImage] = useState(false);
   const [admin, setAdmin] = useState({
     name: '',
@@ -18,11 +17,14 @@ const AddAdmin = () => {
     address: '',
     phone: ''
   });
-
+  const [isAdding, setIsAdding] = useState(false);
+  const fileInputRef = useRef();
+  
   const handleData = (e) => {
+    const { name, value } = e.target
     setAdmin((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [name]: value,
     }));
   };
 
@@ -30,16 +32,16 @@ const AddAdmin = () => {
     e.preventDefault();
     setIsAdding(true);
 
-    if (!image) return toast.error('Image file is missing');
-    if (!admin) return toast.error('Admin data is missing');
+    if (!image) {
+      toast.error('Image file is missing');
+      setIsAdding(false);
+      return;
+    }
 
     try {
       const formData = new FormData();
       formData.append('AdminData', JSON.stringify(admin));
       formData.append('image', image);
-      console.log(formData)
-
-      const token = localStorage.getItem('token');
 
       const { data } = await axios.post('/api/v1/superadmin/admin/create', formData);
 
@@ -53,11 +55,12 @@ const AddAdmin = () => {
           phone: ''
         });
         setImage(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
       } else {
         toast.error(data.message);
       }
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.message || 'Something went wrong');
     } finally {
       setIsAdding(false);
     }
@@ -84,8 +87,10 @@ const AddAdmin = () => {
           />
           <input
             onChange={(e) => setImage(e.target.files[0])}
+            ref={fileInputRef}
             type="file"
             id="image"
+            accept='image/*'
             hidden
             required
           />
@@ -95,6 +100,7 @@ const AddAdmin = () => {
           type="text"
           name='name'
           placeholder="Type admin name"
+          value={admin.name}
           onChange={handleData}
           required
           className="w-[50%] mt-2 p-2 border border-gray-300 outline-none rounded"
@@ -103,6 +109,7 @@ const AddAdmin = () => {
         <input
           type="text"
           name='email'
+          value={admin.email}
           placeholder="Type Email id"
           onChange={handleData}
           pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
@@ -113,6 +120,7 @@ const AddAdmin = () => {
         <input
           type="text"
           name='password'
+          value={admin.password}
           placeholder="Type Password"
           onChange={handleData}
           required
@@ -122,6 +130,7 @@ const AddAdmin = () => {
         <input
           type="text"
           name='phone'
+          value={admin.phone}
           placeholder="Type Mobile number"
           onChange={handleData}
           pattern="^[6-9]\d{9}$"
@@ -132,6 +141,7 @@ const AddAdmin = () => {
         <input
           type="text"
           name='address'
+          value={admin.address}
           placeholder="Type Address"
           onChange={handleData}
           required
@@ -140,6 +150,7 @@ const AddAdmin = () => {
         {/* Submit Button */}
         <button
           type="submit"
+          disabled={isAdding}
           className="mt-8 w-full sm:w-40 h-10 bg-primary block text-white rounded cursor-pointer text-sm disabled:opacity-50"
         >
           {isAdding ? 'Creating...' : 'Create Admin'}

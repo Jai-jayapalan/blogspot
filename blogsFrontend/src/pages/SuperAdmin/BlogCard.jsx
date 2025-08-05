@@ -6,10 +6,6 @@ const BlogCard = ({ blog }) => {
     const handleTransfer = async () => {
         try {
             setLoading(true)
-            // Call your API to transfer ownership
-            // e.g., await axios.put(`/api/v1/blogs/${blog._id}/transfer`, { newOwner })
-            console.log(`Transferring blog ${blog.title} to ${newOwner}`)
-            // Show success toast
             toast.success("Blog transferred successfully!")
             setTransferMode(false)
         } catch (err) {

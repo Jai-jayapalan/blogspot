@@ -40,7 +40,7 @@ const Bloglist = () => {
           <div key={item} className='relative'>
             <button
               onClick={() => setMenu(item)}
-              className={`relative z-10 px-4 py-1 rounded-full font-medium transition
+              className={`relative z-10 px-4 py-1 rounded-full font-medium transition cursor-pointer
                 ${menu === item ? 'bg-primary text-white' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800'}`}
             >
               {item}
@@ -58,7 +58,7 @@ const Bloglist = () => {
       <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4
         gap-8 mb-24 mx-8 sm:mx-16 xl:mx-40'>
         {currentBlogs.map((blog) => (
-          <BlogCard key={blog._id} blog={blog} />
+          <BlogCard key={blog?._id || blog?.id} blog={blog} />
         ))}
       </div>
       <div className="flex justify-center mt-8 space-x-2">

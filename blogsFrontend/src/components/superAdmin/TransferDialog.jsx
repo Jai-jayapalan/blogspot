@@ -2,7 +2,6 @@ import { IoClose } from 'react-icons/io5';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAppContext } from '@/context/AppContext';
-import Loader from '../Loader';
 
 const TransferDialog = ({ fromEmail, onClose, onTransferSuccess, BlogId }) => {
 

@@ -52,7 +52,7 @@ const OverallGraph = () => {
         radius: '50%',
         data: adminStats.map(d => ({
           name: d.adminName,
-          value: d.blogCount
+          value: d.totalBlogs
         })),
         emphasis: {
           itemStyle: {

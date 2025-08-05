@@ -10,7 +10,6 @@ export const AppContext = createContext()
 
 export const AppProvider = ({ children }) => {
 
-    let ProfileData;
     const [token, setToken] = useState(null);
     const [blogs, setBlogs] = useState([]);
     const [input, setInput] = useState('');
@@ -30,7 +29,6 @@ export const AppProvider = ({ children }) => {
         try {
             const {data} = await axios.get('/api/v1/blog/allBlogs');
             data.success ? setBlogs(data.data) : toast.error(data.message)
-            console.log(data)
         } catch (error) {
             toast.error(error.message)
         }
@@ -50,20 +48,6 @@ export const AppProvider = ({ children }) => {
         if (token) {
             setToken(token);
             axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-            try {
-                const decoded = jwtDecode(token);
-                setAdminData({
-                    userName: decoded.name,
-                    userEmail: decoded.email,
-                    profilePic: decoded.userImg,
-                    phoneNumber: decoded.phone,
-                    address: decoded.address,
-                    role: decoded.role,
-                    _id: decoded.id
-                });
-            } catch (err) {
-                console.error("Invalid token", err);
-            }
         }
         if (role) {
             setRole(role);
@@ -72,6 +56,21 @@ export const AppProvider = ({ children }) => {
             setuserId(userId);
         }
     }, []);
+
+    useEffect(() => {
+        if(token) {
+            const decoded = jwtDecode(token)
+            setAdminData({
+                userName: decoded.name,
+                userEmail: decoded.email,
+                profilePic: decoded.userImg,
+                phoneNumber: decoded.phone,
+                address: decoded.location,
+                role: decoded.role,
+                _id: decoded.id
+            });
+        }
+    }, [token])
 
     const val = {
         axios, token, setToken, blogs,

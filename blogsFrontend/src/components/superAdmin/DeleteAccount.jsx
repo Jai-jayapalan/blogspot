@@ -3,21 +3,22 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAppContext } from '@/context/AppContext';
 
-const DeleteAccount = ({ onClose, onDeleteSuccess }) => {
+const DeleteAccount = ({ onClose, onDeleteSuccess, adminId, fetchAdminList }) => {
 
-  const { axios, selectedAdminId } = useAppContext()
+  const { axios } = useAppContext()
   const [loading, setLoading] = useState(false);
 
   const DeleteAccount = async () => {
     setLoading(true)
     try {
-      const response = await axios.delete(`/api/v1/superadmin/admin/${selectedAdminId}`);
+      const response = await axios.delete(`/api/v1/superadmin/admin/${adminId}`);
 
       const data = response.data;
 
       if (data.success) {
         toast.success(data.message);
         onDeleteSuccess();
+        fetchAdminList();
       } else {
         toast.error(data.message);
       }

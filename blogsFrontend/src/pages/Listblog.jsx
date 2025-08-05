@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from 'react'
-import { LuInbox } from "react-icons/lu"
-import { useAppContext } from '../context/AppContext'
-import BlogTableitem from '../components/Admin/BlogTableitem'
 import toast from 'react-hot-toast'
 import { Helmet } from 'react-helmet'
+import { LuInbox } from "react-icons/lu"
+import { useAppContext } from '@/context/AppContext'
+import BlogTableitem from '@/components/Admin/BlogTableitem'
+import DeleteBlog from '../components/Admin/DeleteBlog';
 
 const Listblog = () => {
-  const { axios } = useAppContext()
+  const { axios, theme } = useAppContext()
   const [blogs, setBlogs] = useState([])
+  const [blogToDelete, setBlogToDelete] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const blogsPerPage = 6;
 
   const fetchBlogs = async () => {
     try {
@@ -22,6 +26,12 @@ const Listblog = () => {
     fetchBlogs()
   }, [])
 
+  const totalPages = Math.ceil(blogs.length / blogsPerPage);
+  const currentBlogs = blogs.slice(
+    (currentPage - 1) * blogsPerPage,
+    currentPage * blogsPerPage
+  );
+
   return (
     <div className='flex-1 p-4 sm:p-6 md:p-10 bg-blue-50/50 min-h-screen'>
       <Helmet>
@@ -29,9 +39,10 @@ const Listblog = () => {
         <meta name="description" content="View all published blogs in one place. Discover new articles, trending topics, and insightful stories from our blogging community." />
       </Helmet>
 
-      <h1 className='text-xl md:text-2xl font-semibold text-gray-800 mb-4'>All Blogs</h1>
+      <h1 className={`font-semibold bg-blue-500 inline-block px-4 py-2 text-white ${theme === 'dark' ? 'bg-gray-800 px-4 py-2 rounded-lg' : ''} rounded-xl mb-4`}>All Blogs</h1>
 
-      <div className='bg-white w-full rounded-lg shadow overflow-x-auto'>
+      <div className='bg-white w-full rounded-lg shadow font-bold font-sans'>
+        <div className='overflow-x-auto min-h-[400px] overflow-y-auto'>
         <table className='min-w-[600px] w-full text-sm text-gray-500'>
           <thead className='text-xs text-gray-600 uppercase'>
             <tr>
@@ -54,20 +65,44 @@ const Listblog = () => {
                 </td>
               </tr>
             ) : (
-              blogs.map((blog, index) => (
+              currentBlogs.map((blog, index) => (
                 <BlogTableitem
-                  key={blog._id}
+                  key={blog?._id || blog?.id}
                   blog={blog}
                   index={index + 1}
                   fetchBlogs={fetchBlogs}
+                  setBlogToDelete={setBlogToDelete}
                 />
               ))
             )}
           </tbody>
         </table>
+        </div>
       </div>
+      <div className="flex justify-center mt-8 space-x-2">
+        {Array.from({ length: totalPages }, (_, i) => (
+          <button
+            key={i}
+            onClick={() => setCurrentPage(i + 1)}
+            className={`px-4 py-1 rounded-full border hover:cursor-pointer
+              ${currentPage === i + 1 ? 'bg-primary text-white' : 'bg-white text-black'}`}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </div>
+      {blogToDelete && (
+        <DeleteBlog
+          blogId={blogToDelete}
+          onClose={() => setBlogToDelete(null)}
+          onDeleteSuccess={async () => {
+            setBlogToDelete(null);
+            await fetchBlogs();
+          }}
+        />
+      )}
     </div>
   )
-}
+};
 
 export default Listblog;

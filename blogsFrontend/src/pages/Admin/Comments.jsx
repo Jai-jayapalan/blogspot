@@ -1,28 +1,22 @@
 import React, { useEffect, useState } from 'react'
 import { LuInbox } from "react-icons/lu";
 
-import { useAppContext } from '../../context/AppContext'
-import CommentTableitem from '../../components/Admin/CommentTableitem'
+import { useAppContext } from '@/context/AppContext'
+import CommentTableitem from '@/components/Admin/CommentTableitem'
 import { Helmet } from 'react-helmet';
-
 
 import toast from 'react-hot-toast'
 
 const Comments = () => {
-
-  const { axios } = useAppContext()
+  const { axios, theme } = useAppContext()
 
   const [comments,setComments]=useState([])
   const [filter,setFilter]=useState('Not Approved')
 
-  const fetchComments =async()=>{
+  const fetchComments = async () => {
     try {
-      const { data } = await axios.get('/api/v1/admin/comments', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      })
-      data.success ? setComments(data.data) : toast.error(data.message)
+      const { data } = await axios.get('/api/v1/admin/comments')
+      data.success ? setComments(data?.data || []) : toast.error(data.message)
     } catch (error) {
       toast.error(error.message)
     }
@@ -31,6 +25,8 @@ const Comments = () => {
   useEffect(()=>{
     fetchComments()
   },[])
+
+  if(comments == []) toast.info("No comments on database")
 
   return (
     <div className='flex-1 p-4 sm:p-6 md:p-10 bg-blue-50/50 min-h-screen'>
@@ -41,9 +37,9 @@ const Comments = () => {
         <meta charSet="utf-8" />
       </Helmet> }
       <div className='flex flex-wrap justify-between items-center gap-4 max-w-full sm:max-w-3xl'>
-       <h1 >Comments</h1>
+       <h1 className={`font-bold bg-blue-500 px-4 py-2 rounded-2xl text-white ${theme === 'dark' ? 'bg-gray-800 px-4 py-2 rounded-lg' : ''}`}>Comments</h1>
        <div className='flex gap-4'>
-        <button onClick={()=>setFilter('Approved')}className={`shadow-custom-sm border rounded-full px-4 py-1
+        <button onClick={()=>setFilter('Approved')}className={`shadow-custom-sm border rounded-full px-4 py-2
           cursor-pointer text-xs ${filter ==='Approved' ? 'text-primary': 'text-gray-700'}`}>
         Approved</button>
         <button onClick={()=>setFilter('Not Approved')} className={`shadow-custom-sm border rounded-full px-4 py-1
@@ -51,7 +47,7 @@ const Comments = () => {
         Not Approved</button>
        </div>
       </div>
-      <div className='relative h-auto w-full overflow-x-auto mt-4 bg-white shadow rounded-lg scrollbar-hide'>
+      <div className='relative h-[300px] w-full overflow-x-auto mt-4 bg-white shadow rounded-lg scrollbar-hide'>
         <table className='min-w-[600px] w-full text-sm text-gray-500'>
           <thead className='text-xs text-gray-700 text-left uppercase'>
             <tr>
@@ -80,7 +76,7 @@ const Comments = () => {
             }
             return filteredComments.map((comment, index) => (
               <CommentTableitem
-                key={comment._id}
+                key={comment?._id || comment?.id}
                 comment={comment}
                 index={index + 1}
                 fetchComments={fetchComments}

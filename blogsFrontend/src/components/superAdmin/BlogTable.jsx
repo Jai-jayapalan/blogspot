@@ -58,7 +58,7 @@ const BlogTable = ({ blogs, currentAdminEmail, refetchBlogs }) => {
       {selectedBlog && (
         <TransferDialog
           fromEmail={currentAdminEmail}
-          BlogId={selectedBlog._id}
+          BlogId={selectedBlog?._id || selectedBlog?.id}
           onClose={() => setSelectedBlog(null)}
           onTransferSuccess={() => {
             refetchBlogs?.();

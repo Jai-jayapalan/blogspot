@@ -5,8 +5,6 @@ import { useAppContext } from '@/context/AppContext';
 
 const DeleteBlog = ({ onClose, onDeleteSuccess, blogId }) => {
 
-  console.log(blogId)
-
   const { axios } = useAppContext()
   const [loading, setLoading] = useState(false);
 
@@ -50,7 +48,7 @@ const DeleteBlog = ({ onClose, onDeleteSuccess, blogId }) => {
         <button
           onClick={DeleteBlog}
           disabled={loading}
-          className="w-full mt-6 bg-red-600 hover:bg-red-700 text-white py-2 rounded-md"
+          className="w-full mt-6 bg-red-600 hover:bg-red-700 text-white py-2 rounded-md cursor-pointer"
         >
           { loading ? 'Deleting Blog...' :'Delete Blog' }
         </button>

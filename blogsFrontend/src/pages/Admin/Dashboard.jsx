@@ -19,7 +19,15 @@ const Dashboard = () => {
   const fetchDashboard = async () => {
     try {
       const { data } = await axios.get('/api/v1/admin/dashboard')
-      data.success ? setDashboardData(data.data) : toast.error(data.message)
+      if(data.success) { 
+        const { blogs, comments, drafts, recentBlogs } = data.data
+        setDashboardData({
+          blogs: blogs,
+          comments: comments,
+          drafts: drafts,
+          recentBlogs: recentBlogs
+        })
+      } else { toast.error(data.message) }
     } catch (error) {
       toast.error(error.message)
     }
@@ -47,26 +55,26 @@ const Dashboard = () => {
       {/* Stat Cards */}
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
         <div className={cardStyle}>
-          <img src={assets.dashboard_icon_1} alt='blog icon' className='w-10 h-10' />
+          <img src={assets.dashboard_icon_1} alt='blog icon' className='w-15 h-15' />
           <div>
             <p className='text-xl font-semibold text-gray-600'>{dashboardData.blogs}</p>
-            <p className='text-gray-400 font-light'>Blogs</p>
+            <p className='text-gray-400 font-normal'>Blogs</p>
           </div>
         </div>
 
         <div className={cardStyle}>
-          <img src={assets.dashboard_icon_2} alt='comments icon' className='w-10 h-10' />
+          <img src={assets.dashboard_icon_2} alt='comments icon' className='w-15 h-15' />
           <div>
             <p className='text-xl font-semibold text-gray-600'>{dashboardData.comments}</p>
-            <p className='text-gray-400 font-light'>Comments</p>
+            <p className='text-gray-400 font-normal'>Comments</p>
           </div>
         </div>
 
         <div className={cardStyle}>
-          <img src={assets.dashboard_icon_3} alt='drafts icon' className='w-10 h-10' />
+          <img src={assets.dashboard_icon_3} alt='drafts icon' className='w-15 h-15' />
           <div>
             <p className='text-xl font-semibold text-gray-600'>{dashboardData.drafts}</p>
-            <p className='text-gray-400 font-light'>Drafts</p>
+            <p className='text-gray-400 font-normal'>Drafts</p>
           </div>
         </div>
       </div>
@@ -78,7 +86,7 @@ const Dashboard = () => {
           <p className='text-lg font-semibold'>Latest Blogs</p>
         </div>
 
-        <div className='relative w-full'>
+        <div className='relative w-full min-h-[300px]'>
           <table className='min-w-[600px] w-full text-sm text-gray-500'>
             <thead className='text-xs text-gray-600 text-left uppercase'>
               <tr>
@@ -87,6 +95,9 @@ const Dashboard = () => {
                 </th>
                 <th scope='col' className='px-2 py-4'>
                   Blog Title
+                </th>
+                <th scope='col' className='px-2 py-4'>
+                  Author
                 </th>
                 <th scope='col' className='px-2 py-4 max-sm:hidden'>
                   Date
@@ -111,7 +122,7 @@ const Dashboard = () => {
                 </tr>
               ) : (
                 dashboardData.recentBlogs.map((blog, index) => (
-                  <LatestBlog key={blog._id} blog={blog} index={index + 1} />
+                  <LatestBlog key={blog?._id || blog?.id} blog={blog} index={index + 1} />
                 ))
               )}
             </tbody>

@@ -30,7 +30,7 @@ const AdminGraph = () => {
         name: 'Views',
         type: 'bar',
         data: months.map((_, index) => {
-          const monthData = viewsData.find(d => d._id === index + 1)
+          const monthData = viewsData.find(d => d.month === index + 1)
           return monthData ? monthData.totalViews : 0
         }),
         itemStyle: {

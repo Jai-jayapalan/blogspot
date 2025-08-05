@@ -20,7 +20,7 @@ const Navbar = () => {
         {/* Button */}
         <button
           onClick={() => navigate(`${role === 'Admin' ? '/admin' : '/superAdmin'}`)}
-          className='text-sm sm:text-base px-6 py-2 bg-primary text-white rounded-full hover:bg-primary/90 transition'
+          className='text-sm sm:text-base px-6 py-2 bg-primary text-white rounded-full hover:bg-primary/90 transition cursor-pointer'
         >
           {token ? 'Dashboard' : 'Login'}
         </button>

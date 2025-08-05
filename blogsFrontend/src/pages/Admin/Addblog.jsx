@@ -6,18 +6,19 @@ import toast from 'react-hot-toast';
 import { useAppContext } from '../../context/AppContext';
 import { assets, blogCategories } from '../../assets/assets';
 import '../../theme.css'
-import QuillEditor from '@/components/Admin/MyEditor';
-
+import FloralaEditor from '@/components/Admin/FloralaEditor';
 
 const Addblog = () => {
   
   const { axios } = useAppContext();
   const [isAdding, setIsAdding] = useState(false);
+  const [isDrafting, setIsDrafting] = useState(false);
 
   const [searchParams] = useSearchParams();
   const blogId = searchParams.get('id');
 
   const quillRef = useRef(null);
+  const fileInputRef = useRef();
 
   const [image, setImage] = useState(false);
   const [dsraft, setDsraft] = useState(false);
@@ -53,11 +54,10 @@ const Addblog = () => {
     try {
       const { data } = await axios.get(`/api/v1/blog/getBlog/${blogId}`);
       if (data.success) {
-        const { title, subTitle, description, category, faqs, isPublished, isScheduled, scheduledTime, image } = data.data;
+        const { title, subTitle, description, category, isPublished, isScheduled, scheduledTime, image } = data.data;
         setTitle(title)
         setSubtitle(subTitle)
         setCategory(category)
-        setFaqs(faqs)
         setIsPublished(isPublished)
         setIsScheduled(isScheduled)
         setDescription(description)
@@ -78,10 +78,11 @@ const Addblog = () => {
   const onSubmitHandler = async (e) => {
     e.preventDefault();
     setIsAdding(true);
+
     if (faqs.length < 5) return toast.error('Minimum 5 FAQs required'), setIsAdding(false);
     if (isScheduled && !scheduledTime) return toast.error('Please select a scheduled time'), setIsAdding(false);
     if (isScheduled && new Date(scheduledTime) <= new Date()) {
-      toast.error('Scheduled time cannot be in the past');
+      toast.warn('Scheduled time cannot be in the past');
       setIsPastTime(true);
       setIsAdding(false);
       return;
@@ -90,7 +91,7 @@ const Addblog = () => {
       const blog = {
         title,
         subtitle,
-        description: quillRef.current.root.innerHTML,
+        description,
         category,
         theme,
         isPublished,
@@ -101,28 +102,25 @@ const Addblog = () => {
       const formData = new FormData();
       formData.append('blog', JSON.stringify(blog));
       formData.append('image', image);
-      const token = localStorage.getItem('token');
-      const { data } = await axios.post('/api/v1/blog/addBlog', formData, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'multipart/form-data'
-        }
-      });
+      const { data } = await axios.post('/api/v1/blog/addBlog', formData);
       if (data.success) {
         toast.success(data.message);
+        // reset
         setImage(false);
         setTitle('');
         setSubtitle('');
-        quillRef.current.root.innerHTML = '';
         setCategory('Startup');
+        setDescription('');
         setTheme('theme-light');
         setIsPublished(false);
         setIsScheduled(false);
         setScheduledTime('');
         setFaqs([{ question: '', answer: '' }]);
+        setIsPastTime(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
       } else toast.error(data.message);
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || 'something went wrong');
     } finally {
       setIsAdding(false);
     }
@@ -130,9 +128,10 @@ const Addblog = () => {
 
   const onSubmitDraft = async (e) => {
     e.preventDefault();
-    setIsAdding(true);
+    setIsDrafting(true);
+
     if (isScheduled && new Date(scheduledTime) <= new Date()) {
-      toast.error('Scheduled time cannot be in the past');
+      toast.warn('Scheduled time cannot be in the past');
       setIsPastTime(true);
       setIsAdding(false);
       return;
@@ -141,7 +140,7 @@ const Addblog = () => {
       const blog = {
         title,
         subtitle,
-        description: quillRef.current.root.innerHTML,
+        description,
         category,
         theme,
         isPublished,
@@ -149,30 +148,32 @@ const Addblog = () => {
         scheduledTime: isScheduled ? scheduledTime : null,
         faqs,
       };
+      
       const formData = new FormData();
       formData.append('blog', JSON.stringify(blog));
       if (image) formData.append('image', image);
 
-      const { data } = await axios.post('/api/v1/blog/createDraft', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      const { data } = await axios.post('/api/v1/blog/createDraft', formData);
       if (data.success) {
         toast.success(data.message);
+        // reset
         setImage(false);
         setTitle('');
         setSubtitle('');
-        quillRef.current.root.innerHTML = '';
+        setDescription('')
         setCategory('Startup');
         setTheme('theme-light');
         setIsPublished(false);
         setIsScheduled(false);
         setScheduledTime('');
         setFaqs([{ question: '', answer: '' }]);
+        setIsPastTime(false);
+        if (fileInputRef.current) fileInputRef.current.value = '';
       } else toast.error(data.message);
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message || `Something went wrong`);
     } finally {
-      setIsAdding(false);
+      setIsDrafting(false);
     }
   };
 
@@ -198,11 +199,11 @@ const Addblog = () => {
             <p>Upload thumbnail with suitable File Name</p>
             <label htmlFor="image">
               <img
-                src={!image ? assets.upload_area : image}
-                alt={image ? image.name : 'Upload thumbnail'}
+                src={!image ? assets.upload_area : typeof image === 'string' ? image: URL.createObjectURL(image)}
+                alt={'Hero-Image'}
                 className="mt-2 h-16 rounded cursor-pointer"
               />
-              <input onChange={(e) => setImage(e.target.files[0])} type="file" id="image" hidden required />
+              <input onChange={(e) => setImage(e.target.files[0])} ref={fileInputRef} type="file" id="image" accept='image/*' hidden required />
             </label>
 
             <div>
@@ -370,7 +371,7 @@ const Addblog = () => {
 
             <div className="flex gap-4 mt-6">
               <button
-                disabled={isAdding || faqs.length < 5 || faqs.length > 8 || (isScheduled && isPastTime)}
+                disabled={isAdding || faqs.length < 2 || faqs.length > 8 || (isScheduled && isPastTime)}
                 type="submit"
                 onClick={onSubmitHandler}
                 className="w-40 h-10 bg-primary text-white rounded text-sm disabled:opacity-50 hover:cursor-pointer"
@@ -383,18 +384,24 @@ const Addblog = () => {
                 disabled={dsraft}
                 className="w-40 h-10 bg-black text-white rounded text-sm disabled:opacity-50 hover:cursor-pointer"
               >
-                {isAdding ? 'Saving to Draft...' : 'Save Draft'}
+                {isDrafting ? 'Saving to Draft...' : 'Save Draft'}
               </button>
             </div>
           </div>
 
           {/* Right Side: Description Editor - 3/5 */}
           <div className="w-full lg:w-3/5 border-2 border-gray-300 p-4 rounded">
-            <p className="text-[#000] mb-2">Blog description</p>
-            <QuillEditor
+            <div className="flex justify-between items-center mb-2">
+              <p className="text-[#000]">Blog description</p>
+            </div>
+
+            <FloralaEditor
+              ref={quillRef}
               value={description}
-              onChange={setDescription}
-              placeholder='write your context here'
+              onChange={(e) => {
+                console.log(e)
+                setDescription(e)
+              }}
             />
           </div>
       </div>

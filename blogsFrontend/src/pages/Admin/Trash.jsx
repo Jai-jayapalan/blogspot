@@ -15,11 +15,15 @@ const Trash = () => {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('grid');
 
+  const [selectedBlog, setSelectedBlog] = useState(null);
+  const [actionType, setActionType] = useState(null); // 'restore' | 'delete'
+  const [showModal, setShowModal] = useState(false);
+
   const getTrash = async () => {
     try {
       const { data } = await axios.get('/api/v1/blog/getFromTrash');
       if (data.success) {
-        setTrash(data.data);
+        setTrash(data?.data || []);
       } else {
         toast.error(data.message);
       }
@@ -41,8 +45,6 @@ const Trash = () => {
   };
 
   const handlePermanentDelete = async (id) => {
-    const confirm = window.confirm('Are you sure? This will permanently delete the blog!');
-    if (!confirm) return;
     try {
       const { data } = await axios.delete(`/api/v1/blog/del/${id}`);
       toast.success(data.message);
@@ -57,7 +59,6 @@ const Trash = () => {
   }, []);
 
   if (loading) return <p className="p-6 text-center text-gray-500">Loading trashed blogs...</p>;
-
   if (!trash.length) return <p className="p-6 text-center text-gray-500">No blogs in trash.</p>;
 
   return (
@@ -91,14 +92,10 @@ const Trash = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {trash.map((blog) => (
             <div
-              key={blog._id}
+              key={blog?._id || blog?.id}
               className="bg-white shadow-md rounded-lg overflow-hidden flex flex-col hover:shadow-lg transition"
             >
-              <img
-                src={blog.image}
-                alt={blog.imageAlt}
-                className="w-full h-40 object-cover"
-              />
+              <img src={blog.image} alt={blog.imageAlt} className="w-full h-40 object-cover" />
               <div className="p-4 flex-1">
                 <h2 className="text-lg font-semibold mb-1">{blog.title}</h2>
                 <p className="text-sm text-gray-500 mb-2">{blog.subTitle}</p>
@@ -108,13 +105,21 @@ const Trash = () => {
               </div>
               <div className="flex justify-between px-4 py-3 border-t">
                 <button
-                  onClick={() => handleRestore(blog._id)}
+                  onClick={() => {
+                    setSelectedBlog(blog);
+                    setActionType('restore');
+                    setShowModal(true);
+                  }}
                   className="flex items-center gap-1 text-green-600 hover:text-green-800"
                 >
                   <MdRestore size={18} /> Restore
                 </button>
                 <button
-                  onClick={() => handlePermanentDelete(blog._id)}
+                  onClick={() => {
+                    setSelectedBlog(blog);
+                    setActionType('delete');
+                    setShowModal(true);
+                  }}
                   className="flex items-center gap-1 text-red-600 hover:text-red-800"
                 >
                   <MdDeleteForever size={18} /> Delete
@@ -154,7 +159,11 @@ const Trash = () => {
                   </td>
                   <td className="px-6 py-4">
                     <button
-                      onClick={() => handleRestore(blog._id)}
+                      onClick={() => {
+                        setSelectedBlog(blog);
+                        setActionType('restore');
+                        setShowModal(true);
+                      }}
                       className="text-green-600 hover:text-green-800"
                       title="Restore"
                     >
@@ -163,7 +172,11 @@ const Trash = () => {
                   </td>
                   <td className="px-6 py-4">
                     <button
-                      onClick={() => handlePermanentDelete(blog._id)}
+                      onClick={() => {
+                        setSelectedBlog(blog);
+                        setActionType('delete');
+                        setShowModal(true);
+                      }}
                       className="text-red-600 hover:text-red-800"
                       title="Delete"
                     >
@@ -174,6 +187,49 @@ const Trash = () => {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Modal */}
+      {showModal && selectedBlog && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-xl shadow-lg w-[90%] max-w-md">
+            <h2 className="text-lg font-semibold mb-2 text-gray-800">
+              {actionType === 'restore' ? 'Restore Blog' : 'Delete Blog'}
+            </h2>
+            <p className="text-sm text-gray-600 mb-6">
+              Are you sure you want to{' '}
+              <span className="font-semibold">
+                {actionType === 'restore' ? 'restore' : 'permanently delete'}
+              </span>{' '}
+              <strong>{selectedBlog.title}</strong>?
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowModal(false)}
+                className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  if (actionType === 'restore') {
+                    await handleRestore(selectedBlog?._id || selectedBlog?.id);
+                  } else if (actionType === 'delete') {
+                    await handlePermanentDelete(selectedBlog?._id || selectedBlog?.id);
+                  }
+                  setShowModal(false);
+                }}
+                className={`px-4 py-2 rounded-md text-white ${
+                  actionType === 'restore'
+                    ? 'bg-green-600 hover:bg-green-700'
+                    : 'bg-red-600 hover:bg-red-700'
+                }`}
+              >
+                Confirm
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

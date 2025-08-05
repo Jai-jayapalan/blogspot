@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Moment from 'moment';
 import { Helmet } from 'react-helmet';
@@ -11,6 +11,7 @@ import Loader from '@/components/Loader';
 import { useAppContext } from '@/context/AppContext';
 import BlogFaqs from '@/components/BlogFaqs';
 import RelatedBlogs from '@/components/RelatedBlogs';
+import { blockUserActions } from '@/utils/preventAction';
 
 import '../theme.css';
 
@@ -19,10 +20,12 @@ const Blog = () => {
   const { category, slug } = useParams();
 
   const [data, setData] = useState(null);
+  const [faq, setFaq] = useState([]);
   const [comments, setComments] = useState([]);
   const [blogId, setBlogId] = useState('');
   const [name, setName] = useState('');
   const [content, setContent] = useState('');
+  const [email, setEmail] = useState('');
   const [openIndex, setOpenIndex] = useState(null);
   const [authorName, setAuthorName] = useState('')
 
@@ -31,7 +34,20 @@ const Blog = () => {
       const { data } = await axios.get(`/api/v1/blog/blogBySlug/${category}/${slug}`);
       if (data.success) {
         setData(data.data);
-        setBlogId(data.data._id);
+        setBlogId(data.data?._id || data.data?.id);
+      } else {
+        toast.error(data.message);
+      }
+    } catch (error) {
+      toast.error(error.message);
+    }
+  };
+
+  const fetchFaqData = async () => {
+    try {
+      const { data } = await axios.get(`/api/v1/blog/getFaq/${blogId}`);
+      if (data.success) {
+        setFaq(data.data);
       } else {
         toast.error(data.message);
       }
@@ -72,6 +88,7 @@ const Blog = () => {
         toast.success(data.message);
         setName('');
         setContent('');
+        setEmail('')
         fetchComments();
       } else {
         toast.error(data.message);
@@ -92,67 +109,20 @@ const Blog = () => {
   useEffect(() => {
     if (blogId) fetchComments();
     if (blogId) fetchAdminData();
+    if (blogId) fetchFaqData();
   }, [blogId]);
 
-  // useEffect(() => {
-  //   const preventActions = (e) => {
-  //     const key = e.key.toLowerCase();
-  //     if (key === 'printscreen') {
-  //       navigator.clipboard.writeText('Screenshot blocked!');
-  //       document.body.style.filter = 'blur(8px)';
-  //       setTimeout(() => {
-  //         document.body.style.filter = 'none';
-  //       }, 1000);
-  //       toast.error("Screenshot is blocked");
-  //       e.preventDefault();
-  //     }
-  //     if (
-  //       (e.ctrlKey && ['c', 'v', 'u', 'x', 'p'].includes(key)) ||
-  //       e.key === 'F12' ||
-  //       (e.ctrlKey && e.shiftKey && ['i', 'j'].includes(key))
-  //     ) {
-  //       e.preventDefault();
-  //       toast.error("Action not allowed");
-  //     }
-  //   };
-
-  //   const disableRightClick = (e) => {
-  //     e.preventDefault();
-  //     toast.error("Right click disabled");
-  //   };
-
-  //   const handleVisibilityChange = () => {
-  //     if (document.hidden) {
-  //       document.title = "Recording blocked!";
-  //     } else {
-  //       document.title = data?.title || "Blog";
-  //     }
-  //   };
-
-  //   const blockPrint = () => {
-  //     toast.error("Printing is disabled");
-  //     return false;
-  //   };
-
-  //   window.addEventListener('keydown', preventActions);
-  //   document.addEventListener('contextmenu', disableRightClick);
-  //   document.addEventListener('visibilitychange', handleVisibilityChange);
-  //   window.onbeforeprint = blockPrint;
-
-  //   return () => {
-  //     window.removeEventListener('keydown', preventActions);
-  //     document.removeEventListener('contextmenu', disableRightClick);
-  //     document.removeEventListener('visibilitychange', handleVisibilityChange);
-  //     window.onbeforeprint = null;
-  //   };
-  // }, [data]);
+  useMemo(() => {
+    const cleanup = blockUserActions(data?.title);
+    return cleanup;
+  }, [data])
 
   if (!data) return <Loader />;
 
   return (
     <div className={`relative select-none`} style={{ userSelect: 'none' }}>
       <Helmet>
-        <title>{data.title} | Blog</title>
+        <title>{data.slug}-Blog</title>
         <meta name="description" content={data.subTitle} />
       </Helmet>
 
@@ -161,16 +131,11 @@ const Blog = () => {
       <div className="w-full max-h-[480px] overflow-hidden">
         <img
           src={data.image}
-          alt={data.imageAlt || ''}
+          alt={data.imageAlt || 'hero-image'}
           className="w-full object-fill h-full"
         />
       </div>
       <div className='text-center mt-20 text-gray-600'>
-        <p className='text-primary py-4 font-medium'>
-          published on {Moment(data.createdAt).format('MMMM Do YYYY')}
-        </p>
-        <h1 className={`text-2xl sm:text-5xl font-semibold max-w-2xl mx-auto text-gray-800 ${theme === 'dark' ? 'dark:text-white' : ''}`}>{data.title}</h1>
-        <h2 className='my-5 max-w-lg truncate mx-auto'>{data.subTitle}</h2>
         <p className='inline-block py-1 px-4 rounded-full mb-6 border text-sm border-primary/35 bg-primary/5 font-medium text-primary'>Posted by {authorName || 'Admin'}</p>
       </div>
 
@@ -192,12 +157,6 @@ const Blog = () => {
         <div className="w-full lg:w-2/3">
           {/* Content HTML */}
           <div className="rich-text" dangerouslySetInnerHTML={{ __html: data.description }} />
-
-          {/* FAQs */}
-          <div className="mt-12">
-            <h2 className="text-xl font-semibold mb-4">Frequently Asked Questions</h2>
-            <BlogFaqs faqs={data.faqs} openIndex={openIndex} toggleAnswer={toggleAnswer} />
-          </div>
 
           {/* Comments */}
           <div className="mt-12">
@@ -232,7 +191,9 @@ const Blog = () => {
                 <input
                   type="email"
                   placeholder="Your Email"
+                  value={email}
                   className="p-2 border border-gray-300 rounded"
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
@@ -245,11 +206,15 @@ const Blog = () => {
               />
               <button
                 type="submit"
-                className="bg-primary text-white px-6 py-2 rounded hover:bg-opacity-90"
+                className="bg-primary text-white px-6 py-2 rounded hover:bg-opacity-90 cursor-pointer"
               >
                 Post Comment
               </button>
             </form>
+          </div>
+          {/* FAQs */}
+          <div className="mt-12">
+            <BlogFaqs faqs={faq} openIndex={openIndex} toggleAnswer={toggleAnswer} theme={theme} />
           </div>
         </div>
 
